@@ -52,7 +52,7 @@ export async function GET(request) {
       const terms = search.split(/\s+/).filter(Boolean);
       if (terms.length > 0) {
         where.AND = terms.map((term) => ({
-          productCode: { contains: term, mode: "insensitive" },
+          productCode: { contains: term },
         }));
       }
     }
@@ -62,7 +62,6 @@ export async function GET(request) {
       if (terms.length > 0) {
         where.location = {
           contains: terms.join(" "),
-          mode: "insensitive",
         };
       }
     }
