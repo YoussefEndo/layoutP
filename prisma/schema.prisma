@@ -1,0 +1,122 @@
+// ──────────────────────────────────────────────────────────
+// LayoutFlow — Management Layout System
+// Prisma Schema (SQL Server)
+// ──────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+// ── User ─────────────────────────────────────────────────
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  username      String    @unique
+  displayName   String
+  passwordHash  String? // null for AD-only users
+  adGuid        String? // Active Directory object GUID
+  adDomain      String? // AD domain name (e.g. "CORP")
+  isActive      Boolean   @default(true)
+  mustChangePwd Boolean   @default(false)
+  lastLogin     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  userRoles      UserRole[]
+  createdLayouts Layout[]   @relation("CreatedLayouts")
+  updatedLayouts Layout[]   @relation("UpdatedLayouts")
+  auditLogs      AuditLog[]
+}
+
+// ── Role ─────────────────────────────────────────────────
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) // protect built-in roles from deletion
+  createdAt   DateTime @default(now())
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+}
+
+// ── Permission ───────────────────────────────────────────
+model Permission {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique // e.g. "layouts.create", "users.read"
+  description String?
+  resource    String // e.g. "layouts", "users", "roles", "settings"
+  action      String // e.g. "create", "read", "update", "delete", "manage"
+
+  rolePermissions RolePermission[]
+}
+
+// ── User <-> Role (many-to-many) ─────────────────────────
+model UserRole {
+  userId     Int
+  roleId     Int
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: Cascade)
+
+  @@id([userId, roleId])
+}
+
+// ── Role <-> Permission (many-to-many) ───────────────────
+model RolePermission {
+  roleId       Int
+  permissionId Int
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: NoAction, onUpdate: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+// ── Layout ───────────────────────────────────────────────
+// ── Audit Log ────────────────────────────────────────────
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  userName   String? // denormalized for display even if user is deleted
+  action     String // "login", "logout", "user.created", "layout.updated", "role.assigned", etc.
+  resource   String // "auth", "user", "layout", "role", "import", "export"
+  resourceId String? // string ID of the affected resource
+  details    String? // JSON string with additional context
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt], name: "idx_audit_log_created_at")
+  @@index([action], name: "idx_audit_log_action")
+  @@index([resource], name: "idx_audit_log_resource")
+  @@index([userId], name: "idx_audit_log_user_id")
+}
+
+// ── Layout ───────────────────────────────────────────────
+model Layout {
+  id             Int      @id @default(autoincrement())
+  productCode    String   @unique
+  size           String
+  location       String
+  printingStatus String   @default("not_done") // "done" | "not_done"
+  createdById    Int?
+  updatedById    Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  createdBy User? @relation("CreatedLayouts", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedBy User? @relation("UpdatedLayouts", fields: [updatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  // Full-text-friendly indexes for the dashboard search
+  @@index([productCode], name: "idx_layout_product_code")
+  @@index([location], name: "idx_layout_location")
+  @@index([printingStatus], name: "idx_layout_printing_status")
+}
