@@ -4,6 +4,84 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import UserForm from "@/components/UserForm";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
+
+// ── Confirm Deactivate Modal (Modern & Bold) ─────────────────
+function ConfirmDeactivateModal({ user: targetUser, onClose, onConfirm, deactivating }) {
+  if (!targetUser) return null;
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-content max-w-sm" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="relative flex items-center justify-center border-b border-[var(--border)] px-5 py-5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--danger-light)]">
+            <svg className="h-6 w-6 text-[var(--danger)]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+            </svg>
+          </div>
+          <button
+            onClick={onClose}
+            disabled={deactivating}
+            className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--foreground-tertiary)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] disabled:opacity-50"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-5 py-4 text-center">
+          <h3 className="mb-2 text-lg font-bold text-[var(--foreground)]">
+            Deactivate User
+          </h3>
+          <p className="text-sm text-[var(--foreground-secondary)]">
+            Are you sure you want to deactivate{" "}
+            <strong className="font-semibold text-[var(--foreground)]">{targetUser.displayName}</strong>?
+            <br />
+            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--danger-light)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              They will lose access immediately
+            </span>
+          </p>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] px-5 py-4">
+          <button type="button" onClick={onClose} disabled={deactivating} className="btn-secondary">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={deactivating}
+            className="inline-flex items-center gap-2 rounded-lg bg-[var(--danger)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[var(--danger)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {deactivating ? (
+              <>
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Deactivating...
+              </>
+            ) : (
+              <>
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                </svg>
+                Deactivate
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function AdminUsersPage() {
   const { user, hasPermission } = useAuth();
@@ -14,6 +92,8 @@ export default function AdminUsersPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [message, setMessage] = useState(null);
+  const [pendingDeactivate, setPendingDeactivate] = useState(null);
+  const [deactivatingId, setDeactivatingId] = useState(null);
 
   const canCreate = hasPermission("users.create");
   const canUpdate = hasPermission("users.update");
@@ -78,14 +158,22 @@ export default function AdminUsersPage() {
     fetchUsers();
   };
 
-  const handleDeactivate = async (userId, displayName) => {
-    if (!window.confirm(`Deactivate user "${displayName}"? They will lose access immediately.`)) return;
+  const handleDeactivate = async () => {
+    if (!pendingDeactivate || deactivatingId) return;
+    const userId = pendingDeactivate.id;
+    const displayName = pendingDeactivate.displayName;
+    setDeactivatingId(userId);
     try {
       const res = await fetch(`/api/admin/users/${userId}`, { method: "DELETE" });
-      if (!res.ok) { const data = await res.json(); setMessage({ type: "error", text: data.error || "Failed to deactivate user" }); return; }
+      if (!res.ok) { const data = await res.json(); setMessage({ type: "error", text: data.error || "Failed to deactivate user" }); setPendingDeactivate(null); setDeactivatingId(null); return; }
       setMessage({ type: "success", text: `User ${displayName} deactivated` });
+      setPendingDeactivate(null);
       fetchUsers();
-    } catch { setMessage({ type: "error", text: "Failed to deactivate user" }); }
+    } catch {
+      setMessage({ type: "error", text: "Failed to deactivate user" });
+    } finally {
+      setDeactivatingId(null);
+    }
   };
 
   if (!user) return null;
@@ -108,17 +196,20 @@ export default function AdminUsersPage() {
             <h1 className="heading-1">User Management</h1>
             <p className="body mt-1">{users.length} user{users.length !== 1 ? "s" : ""} registered</p>
           </div>
-          {canCreate && (
-            <button
-              onClick={() => { setEditingUser(null); setShowForm(true); }}
-              className="btn-primary"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Add User
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {canCreate && (
+              <button
+                onClick={() => { setEditingUser(null); setShowForm(true); }}
+                className="btn-primary"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Add User
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Message */}
@@ -162,6 +253,14 @@ export default function AdminUsersPage() {
             </div>
           </div>
         )}
+
+        {/* Confirm Deactivate Modal */}
+        <ConfirmDeactivateModal
+          user={pendingDeactivate}
+          onClose={() => { setPendingDeactivate(null); setDeactivatingId(null); }}
+          onConfirm={handleDeactivate}
+          deactivating={!!deactivatingId}
+        />
 
         {/* Users Table */}
         {loading ? (
@@ -236,7 +335,7 @@ export default function AdminUsersPage() {
                           )}
                           {canDelete && u.isActive && (
                             <button
-                              onClick={() => handleDeactivate(u.id, u.displayName)}
+                              onClick={() => setPendingDeactivate(u)}
                               className="rounded-lg p-1.5 text-[var(--foreground-tertiary)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]"
                               title="Deactivate user"
                             >
@@ -255,6 +354,8 @@ export default function AdminUsersPage() {
           </div>
         )}
       </div>
+
+      <Footer />
     </div>
   );
 }

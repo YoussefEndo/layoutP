@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LayoutFlow — Setup Guide</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface-hover: #f3f2ef;
+    --border: #e5e4e0;
+    --border-light: #efeeea;
+    --text: #1a1816;
+    --text-secondary: #6b6966;
+    --text-tertiary: #9c9a96;
+    --accent: #5b5bd7;
+    --accent-light: #efeeff;
+    --accent-hover: #4a4ab8;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --info: #2563eb;
+    --info-light: #eff6ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,.08), 0 4px 10px rgba(0,0,0,.04);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  /* ── Header ── */
+  .hero {
+    background: linear-gradient(135deg, #1a1816 0%, #2a2724 100%);
+    color: #fff;
+    padding: 56px 24px 48px;
+    text-align: center;
+    border-bottom: 4px solid var(--accent);
+  }
+  .hero h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -.03em; }
+  .hero p { color: #b0aeaa; font-size: 1.05rem; margin-top: 8px; max-width: 600px; margin-left: auto; margin-right: auto; }
+  .hero .badge { display: inline-block; background: var(--accent); color: #fff; padding: 4px 14px; border-radius: 999px; font-size: .78rem; font-weight: 600; margin-top: 16px; }
+  .hero .meta { display: flex; gap: 24px; justify-content: center; margin-top: 20px; font-size: .85rem; color: #9c9a96; }
+  .hero .meta strong { color: #fff; }
+
+  /* ── Progress bar ── */
+  .progress-bar { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; gap: 8px; }
+  .progress-bar .dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; border: 2px solid var(--border); color: var(--text-tertiary); transition: all .25s; cursor: pointer; text-decoration: none; }
+  .progress-bar .dot.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .progress-bar .dot.done { background: var(--success); color: #fff; border-color: var(--success); }
+  .progress-bar .line { flex: 1; height: 2px; background: var(--border); }
+  .progress-bar .line.done { background: var(--success); }
+
+  /* ── Container ── */
+  .container { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 48px; scroll-margin-top: 60px; }
+  .section-num { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .85rem; font-weight: 700; margin-right: 10px; vertical-align: middle; }
+  .section h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 4px; }
+  .section h3 { font-size: 1.05rem; font-weight: 600; margin: 20px 0 10px; color: var(--text); }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card.highlight { border-left: 4px solid var(--accent); }
+  .card.warn { border-left: 4px solid var(--warning); background: var(--warning-light); }
+  .card.success { border-left: 4px solid var(--success); background: var(--success-light); }
+  .card.danger { border-left: 4px solid var(--danger); background: var(--danger-light); }
+  .card.info { border-left: 4px solid var(--info); background: var(--info-light); }
+  .card p { font-size: .92rem; }
+
+  /* ── Code blocks ── */
+  .code-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-tertiary); margin-bottom: 6px; display: block; }
+  pre {
+    background: #1a1816; color: #e8e4df; padding: 16px 18px; border-radius: 10px;
+    font-size: .84rem; font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    overflow-x: auto; line-height: 1.55; position: relative;
+    margin: 8px 0 16px;
+  }
+  pre .comment { color: #72706c; }
+  pre .cmd { color: #a5b4fc; }
+  pre .flag { color: #6ee7b7; }
+  pre .string { color: #fcd34d; }
+  pre .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,.1); border: none; border-radius: 6px;
+    color: #b0aeaa; padding: 4px 10px; font-size: .72rem; cursor: pointer;
+    font-family: inherit; transition: all .2s;
+  }
+  pre .copy-btn:hover { background: rgba(255,255,255,.2); color: #fff; }
+  pre .copy-btn.copied { background: var(--success); color: #fff; }
+  code { background: var(--surface-hover); padding: 2px 6px; border-radius: 4px; font-size: .85rem; font-family: 'SF Mono', 'Fira Code', monospace; }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: 12px 0; }
+  th { text-align: left; padding: 10px 14px; background: var(--surface-hover); font-weight: 600; border-bottom: 2px solid var(--border); }
+  td { padding: 8px 14px; border-bottom: 1px solid var(--border-light); }
+  tr:hover td { background: var(--surface-hover); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .tag-blue { background: #e0e7ff; color: #4338ca; }
+  .tag-green { background: #d1fae5; color: #059669; }
+  .tag-amber { background: #fef3c7; color: #d97706; }
+  .tag-red { background: #fee2e2; color: #dc2626; }
+  .tag-purple { background: #ede9fe; color: #7c3aed; }
+  .tag-gray { background: #f3f4f6; color: #6b7280; }
+
+  /* ── Steps ── */
+  .step { display: flex; gap: 16px; margin-bottom: 20px; }
+  .step-num { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .9rem; }
+  .step-content { flex: 1; }
+  .step-content h4 { font-size: .95rem; font-weight: 600; margin-bottom: 6px; }
+  .step-content p { font-size: .88rem; color: var(--text-secondary); }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { padding: 8px 0; display: flex; align-items: flex-start; gap: 10px; font-size: .9rem; border-bottom: 1px solid var(--border-light); }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist .icon { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .7rem; margin-top: 2px; }
+  .checklist .icon.check { background: var(--success-light); color: var(--success); }
+  .checklist .icon.warn { background: var(--warning-light); color: var(--warning); }
+
+  /* ── Flow diagram ── */
+  .flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0; justify-content: center; }
+  .flow-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; font-size: .85rem; font-weight: 500; text-align: center; min-width: 80px; }
+  .flow-arrow { color: var(--text-tertiary); font-size: 1.2rem; }
+
+  /* ── Footer ── */
+  .page-footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; font-size: .8rem; color: var(--text-tertiary); }
+
+  /* ── Print ── */
+  @media print {
+    .progress-bar { display: none; }
+    .hero { padding: 32px 16px; }
+    pre { break-inside: avoid; }
+    .section { break-inside: avoid; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 1.6rem; }
+    .hero .meta { flex-direction: column; gap: 4px; }
+    .container { padding: 20px 16px 60px; }
+    .progress-bar { display: none; }
+    pre { font-size: .78rem; padding: 12px; }
+  }
+
+  /* ── Dark mode ── */
+  body.dark {
+    --bg: #12110f; --surface: #1c1a18; --surface-hover: #262421;
+    --border: #2e2c29; --border-light: #262421;
+    --text: #e8e4df; --text-secondary: #a09e9a; --text-tertiary: #72706c;
+    --accent-light: #2a2550; --success-light: #064e3b; --warning-light: #451a03;
+    --danger-light: #450a0a; --info-light: #1e3a5f;
+    --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-lg: 0 10px 25px rgba(0,0,0,.4);
+  }
+  body.dark .hero { background: linear-gradient(135deg, #0c0b0a 0%, #1c1a18 100%); }
+  body.dark .progress-bar { background: rgba(28,26,24,.95); }
+  body.dark pre { background: #000; }
+  body.dark .tag-blue { background: #1e1b4b; color: #a5b4fc; }
+  body.dark .tag-green { background: #064e3b; color: #6ee7b7; }
+  body.dark .tag-amber { background: #451a03; color: #fcd34d; }
+  body.dark .tag-red { background: #450a0a; color: #fca5a5; }
+  body.dark .tag-purple { background: #2e1065; color: #c4b5fd; }
+  body.dark .tag-gray { background: #1f2937; color: #9ca3af; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="hero">
+  <div class="badge">v1.0</div>
+  <h1>📐 LayoutFlow</h1>
+  <p>Complete setup guide — run LayoutFlow locally on any Windows desktop in under 10 minutes</p>
+  <div class="meta">
+    <span>Created by <strong style="color:#fff">Youssef Boubouche</strong> & <strong style="color:#fff">Mohamed Ali Trifess</strong></span>
+    <span>·</span>
+    <span>August 2026</span>
+  </div>
+</header>
+
+<!-- ═══════════ PROGRESS BAR ═══════════ -->
+<div class="progress-bar" id="progressBar">
+  <a href="#prereq" class="dot active" data-step="1">1</a>
+  <div class="line"></div>
+  <a href="#install" class="dot" data-step="2">2</a>
+  <div class="line"></div>
+  <a href="#env" class="dot" data-step="3">3</a>
+  <div class="line"></div>
+  <a href="#database" class="dot" data-step="4">4</a>
+  <div class="line"></div>
+  <a href="#run" class="dot" data-step="5">5</a>
+  <div class="line"></div>
+  <a href="#login" class="dot" data-step="6">6</a>
+  <div class="line"></div>
+  <a href="#troubleshoot" class="dot" data-step="7">7</a>
+</div>
+
+<!-- ═══════════ CONTENT ═══════════ -->
+<div class="container">
+
+<!-- ════════ 1. PREREQUISITES ════════ -->
+<section class="section" id="prereq">
+  <h2><span class="section-num">1</span> Prerequisites — What You Need</h2>
+
+  <p style="margin-bottom:16px;color:var(--text-secondary)">Install these <strong>before</strong> starting. Download links are in the table.</p>
+
+  <div class="card">
+    <table>
+      <tr><th>Software</th><th>Version</th><th>Download</th></tr>
+      <tr>
+        <td><strong>Node.js</strong></td>
+        <td><span class="tag tag-green">20.9+ LTS</span></td>
+        <td><a href="https://nodejs.org" target="_blank">nodejs.org</a></td>
+      </tr>
+      <tr>
+        <td><strong>SQL Server Express</strong></td>
+        <td><span class="tag tag-blue">Free</span></td>
+        <td><a href="https://www.microsoft.com/en-us/sql-server/sql-server-downloads" target="_blank">Microsoft SQL Server Downloads</a></td>
+      </tr>
+      <tr>
+        <td><strong>Git</strong></td>
+        <td><span class="tag tag-gray">Latest</span></td>
+        <td><a href="https://git-scm.com" target="_blank">git-scm.com</a></td>
+      </tr>
+      <tr>
+        <td><strong>SSMS</strong> <span style="color:var(--text-tertiary)">(optional)</span></td>
+        <td><span class="tag tag-gray">Optional</span></td>
+        <td><a href="https://learn.microsoft.com/en-us/sql/ssms" target="_blank">SQL Server Management Studio</a></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card warn">
+    <p><strong>⚠️ Node.js version matters:</strong> Next.js 16 requires <strong>Node 20.9 or higher</strong>. Node 18 will NOT work.</p>
+  </div>
+
+  <p style="font-size:.9rem;margin-bottom:8px">Verify your Node version by running:</p>
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">node</span> <span class="flag">-v</span>    <span class="comment"># Must show v20.9.0 or higher</span>
+<span class="cmd">npm</span> <span class="flag">-v</span>     <span class="comment"># Should show 10.x or higher</span></pre>
+
+  <h3>✅ Checklist before proceeding</h3>
+  <ul class="checklist" id="prereqChecklist">
+    <li><span class="icon check">✓</span> Node.js v20.9+ installed and running</li>
+    <li><span class="icon check">✓</span> SQL Server Express installed and the service is running</li>
+    <li><span class="icon check">✓</span> Git installed (needed to clone the project)</li>
+  </ul>
+</section>
+
+<!-- ════════ 2. INSTALL ════════ -->
+<section class="section" id="install">
+  <h2><span class="section-num">2</span> Download & Install</h2>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h4>Clone the project</h4>
+      <p>Open <strong>Git Bash</strong> or <strong>Terminal</strong> and run:</p>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">git clone</span> &lt;REPO_URL&gt;
+<span class="cmd">cd</span> layoutflow</pre>
+      <p style="margin-top:8px">Replace <code>&lt;REPO_URL&gt;</code> with the actual GitHub repository URL.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h4>Install dependencies</h4>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm install</span></pre>
+      <p style="margin-top:8px">This installs all packages and automatically runs <code>prisma generate</code> (creates the database client). Takes 1–2 minutes.</p>
+    </div>
+  </div>
+
+  <div class="card info">
+    <p>💡 <strong>If <code>npm install</code> is blocked by CrowdStrike or antivirus:</strong> Ask your IT team to add an exclusion for the <code>node_modules</code> folder, or temporarily disable real-time scanning during install.</p>
+  </div>
+</section>
+
+<!-- ════════ 3. CONFIGURATION ════════ -->
+<section class="section" id="env">
+  <h2><span class="section-num">3</span> Configuration — Create <code>.env</code></h2>
+
+  <p style="margin-bottom:12px">Create a file named <strong><code>.env</code></strong> in the project root (<code>layoutflow/.env</code>) with this content:</p>
+
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment"># ═══ SQL Server connection ═══</span>
+<span class="string">DATABASE_URL</span>=<span class="cmd">"sqlserver://localhost;database=LayoutFlow;integratedSecurity=true;trustServerCertificate=true;encrypt=true;instanceName=SQLEXPRESS;"</span>
+
+<span class="comment"># ═══ JWT secret (at least 32 characters) ═══</span>
+<span class="string">JWT_SECRET</span>=<span class="cmd">"my-super-secret-key-change-this-to-at-least-32-characters!!"</span></pre>
+
+  <div class="card highlight">
+    <h4 style="margin-bottom:8px">📝 What each setting does:</h4>
+    <table>
+      <tr><th>Setting</th><th>Purpose</th></tr>
+      <tr><td><code>DATABASE_URL</code></td><td>Connection string to your SQL Server instance. <code>SQLEXPRESS</code> is the default instance name.</td></tr>
+      <tr><td><code>JWT_SECRET</code></td><td>Secret key used to sign login tokens. <strong>Must be 32+ characters</strong>. Change it to something random.</td></tr>
+    </table>
+  </div>
+
+  <div class="card warn">
+    <p><strong>⚠️ Using SQL Authentication instead of Windows Auth?</strong> If your SQL Server uses a username/password instead of Windows login, change the connection string:</p>
+    <pre style="margin-top:8px"><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="string">DATABASE_URL</span>=<span class="cmd">"sqlserver://localhost;database=LayoutFlow;user=sa;password=YOUR_PASSWORD;trustServerCertificate=true;encrypt=true;"</span></pre>
+  </div>
+</section>
+
+<!-- ════════ 4. DATABASE ════════ -->
+<section class="section" id="database">
+  <h2><span class="section-num">4</span> Database Setup</h2>
+
+  <p style="margin-bottom:16px">These two commands create the database, tables, and seed the initial data.</p>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <h4>Create tables</h4>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npx prisma db push</span></pre>
+      <p style="margin-top:8px">Creates the <code>LayoutFlow</code> database (if it doesn't exist) and all tables: User, Role, Permission, Layout, AuditLog, UserRole, RolePermission.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <h4>Seed initial data</h4>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm run seed</span></pre>
+      <p style="margin-top:8px">Creates the 4 roles, 19 permissions, and the default admin account. Safe to re-run — it preserves existing users.</p>
+    </div>
+  </div>
+
+  <h3>Roles created by the seed:</h3>
+  <div class="card">
+    <table>
+      <tr><th>Role</th><th>Access Level</th><th>Can Do</th></tr>
+      <tr>
+        <td><strong>admin</strong></td>
+        <td><span class="tag tag-red">Full</span></td>
+        <td>Everything — manage users, roles, layouts, audit logs</td>
+      </tr>
+      <tr>
+        <td><strong>technicien</strong></td>
+        <td><span class="tag tag-amber">High</span></td>
+        <td>Create, edit, delete, print layouts + import/export + view audit logs</td>
+      </tr>
+      <tr>
+        <td><strong>autocad</strong></td>
+        <td><span class="tag tag-blue">Medium</span></td>
+        <td>View and update layout details + export data</td>
+      </tr>
+      <tr>
+        <td><strong>visitor</strong></td>
+        <td><span class="tag tag-gray">Read-only</span></td>
+        <td>View layouts only — no editing</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- ════════ 5. RUN ════════ -->
+<section class="section" id="run">
+  <h2><span class="section-num">5</span> Run the Application</h2>
+
+  <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm run dev</span></pre>
+
+  <p style="margin-top:12px;font-size:.92rem">Open your browser and go to:</p>
+  <div class="card success">
+    <p style="font-size:1.1rem;font-weight:700;text-align:center">🌐 <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></p>
+  </div>
+
+  <h3>Available commands</h3>
+  <div class="card">
+    <table>
+      <tr><th>Command</th><th>What it does</th></tr>
+      <tr><td><code>npm run dev</code></td><td>Start the development server (hot-reload on code changes)</td></tr>
+      <tr><td><code>npm run build</code></td><td>Create a production build (check for errors)</td></tr>
+      <tr><td><code>npm start</code></td><td>Run the production build (requires <code>npm run build</code> first)</td></tr>
+      <tr><td><code>npm run seed</code></td><td>Re-seed the database (roles, permissions, admin user)</td></tr>
+      <tr><td><code>npm run lint</code></td><td>Check code quality with ESLint</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ════════ 6. LOGIN ════════ -->
+<section class="section" id="login">
+  <h2><span class="section-num">6</span> Login — Default Admin Account</h2>
+
+  <div class="card highlight">
+    <table>
+      <tr><th>Field</th><th>Value</th></tr>
+      <tr><td><strong>Username</strong></td><td><code>admin</code></td></tr>
+      <tr><td><strong>Password</strong></td><td><code>admin1234</code></td></tr>
+    </table>
+  </div>
+
+  <div class="card warn">
+    <p><strong>⚠️ Change the password after first login!</strong> Go to <strong>Admin Panel → Users</strong> to create new users and manage roles. The default password is public knowledge.</p>
+  </div>
+
+  <h3>Creating additional users</h3>
+  <p style="font-size:.9rem;margin-bottom:12px">As admin, go to <strong>Admin Panel → Users → Create User</strong> and assign one of the 4 roles:</p>
+
+  <div class="flow">
+    <div class="flow-step">👤 Login as <strong>admin</strong></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">⚙️ Admin Panel</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">👥 Users</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">➕ Create User</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">🎭 Assign Role</div>
+  </div>
+</section>
+
+<!-- ════════ 7. TROUBLESHOOTING ════════ -->
+<section class="section" id="troubleshoot">
+  <h2><span class="section-num">7</span> Troubleshooting</h2>
+
+  <div class="card danger">
+    <h4>❌ "JWT_SECRET environment variable must be set..."</h4>
+    <p>The <code>.env</code> file is missing or <code>JWT_SECRET</code> is shorter than 32 characters. Create/edit <code>.env</code> with a longer secret.</p>
+  </div>
+
+  <div class="card danger">
+    <h4>❌ "Can't reach database server at localhost\SQLEXPRESS"</h4>
+    <p>SQL Server Express is not installed or not running. Check:</p>
+    <ul style="padding-left:20px;margin-top:8px;font-size:.9rem">
+      <li>SQL Server Express is installed</li>
+      <li>The SQL Server service is running: open <strong>Services</strong> → look for <code>SQL Server (SQLEXPRESS)</code></li>
+      <li>Or start it manually: <code>net start MSSQL$SQLEXPRESS</code></li>
+    </ul>
+  </div>
+
+  <div class="card danger">
+    <h4>❌ "Login failed for user..." (Windows Auth issue)</h4>
+    <p>If Windows Authentication doesn't work, switch to SQL Authentication in your <code>.env</code>:</p>
+    <pre style="margin-top:8px"><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="string">DATABASE_URL</span>=<span class="cmd">"sqlserver://localhost;database=LayoutFlow;user=sa;password=YOUR_PASSWORD;trustServerCertificate=true;encrypt=true;"</span></pre>
+  </div>
+
+  <div class="card danger">
+    <h4>❌ "EADDRINUSE :::3000" — Port already in use</h4>
+    <p>Another process is using port 3000. Either close it or use a different port:</p>
+    <pre style="margin-top:8px"><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm run dev</span> <span class="flag">-- -p 3001</span>   <span class="comment"># Then visit http://localhost:3001</span></pre>
+  </div>
+
+  <div class="card danger">
+    <h4>❌ "Failed to load layouts" or blank dashboard</h4>
+    <p>The database tables may be out of sync. Re-run the setup:</p>
+    <pre style="margin-top:8px"><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npx prisma db push</span>
+<span class="cmd">npm run seed</span>
+<span class="cmd">npm run dev</span>           <span class="comment"># Restart the server</span></pre>
+  </div>
+
+  <div class="card warn">
+    <h4>🛡️ CrowdStrike / Enterprise Antivirus blocking npm</h4>
+    <p>If <code>npm install</code> or <code>npx prisma generate</code> hangs or fails:</p>
+    <ul style="padding-left:20px;margin-top:8px;font-size:.9rem">
+      <li>Ask IT to <strong>exclude the project folder</strong> (especially <code>node_modules</code>) from real-time scanning</li>
+      <li>Or temporarily disable CrowdStrike during <code>npm install</code> (with IT approval)</li>
+      <li>The app itself contains no suspicious code — it's standard Next.js + Prisma</li>
+    </ul>
+  </div>
+
+  <div class="card danger">
+    <h4>❌ Prisma generate fails after npm install</h4>
+    <p>Run it manually:</p>
+    <pre style="margin-top:8px"><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npx prisma generate</span></pre>
+  </div>
+</section>
+
+<!-- ════════ QUICK REFERENCE ════════ -->
+<section class="section" id="quickref">
+  <h2><span class="section-num">⚡</span> Quick Reference</h2>
+
+  <div class="card highlight">
+    <h4 style="margin-bottom:12px">One-shot setup (copy & paste)</h4>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment"># 1. Clone and enter the project</span>
+<span class="cmd">git clone</span> &lt;REPO_URL&gt; && <span class="cmd">cd</span> layoutflow
+
+<span class="comment"># 2. Install dependencies</span>
+<span class="cmd">npm install</span>
+
+<span class="comment"># 3. Create .env (copy from .env.example and edit)</span>
+<span class="cmd">cp</span> .env.example .env
+
+<span class="comment"># 4. Create database tables</span>
+<span class="cmd">npx prisma db push</span>
+
+<span class="comment"># 5. Seed roles, permissions, and admin user</span>
+<span class="cmd">npm run seed</span>
+
+<span class="comment"># 6. Start the app</span>
+<span class="cmd">npm run dev</span>
+
+<span class="comment"># 7. Open http://localhost:3000 → login: admin / admin1234</span></pre>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-bottom:8px">📁 Project structure (key files)</h4>
+    <table>
+      <tr><td><code>.env</code></td><td>Database + JWT config (create this — not in repo)</td></tr>
+      <tr><td><code>prisma/schema.prisma</code></td><td>Database schema (7 models)</td></tr>
+      <tr><td><code>prisma/seed.js</code></td><td>Roles, permissions, default admin</td></tr>
+      <tr><td><code>src/app/</code></td><td>All pages and API routes</td></tr>
+      <tr><td><code>src/components/</code></td><td>Shared React components</td></tr>
+      <tr><td><code>src/lib/</code></td><td>Auth, RBAC, audit, validations, XLSX export</td></tr>
+    </table>
+  </div>
+</section>
+
+</div>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer class="page-footer">
+  <p>LayoutFlow v1.0 — Enterprise Layout Management System</p>
+  <p style="margin-top:4px">Created by <strong>Youssef Boubouche</strong> & <strong>Mohamed Ali Trifess</strong></p>
+</footer>
+
+<!-- ═══════════ SCRIPTS ═══════════ -->
+<script>
+function copyCode(btn) {
+  const pre = btn.parentElement;
+  const text = pre.textContent.replace('Copy', '').replace('Copied!', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// Theme toggle
+const toggle = document.createElement('button');
+toggle.textContent = '🌓';
+toggle.title = 'Toggle dark/light mode';
+toggle.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:200;background:var(--surface);border:1px solid var(--border);border-radius:50%;width:40px;height:40px;font-size:1.1rem;cursor:pointer;box-shadow:var(--shadow-lg);transition:all .2s';
+toggle.onmouseenter = () => toggle.style.transform = 'scale(1.1)';
+toggle.onmouseleave = () => toggle.style.transform = 'scale(1)';
+toggle.onclick = () => { document.body.classList.toggle('dark'); localStorage.setItem('layoutflow-guide-theme', document.body.classList.contains('dark') ? 'dark' : 'light'); };
+document.body.appendChild(toggle);
+if (localStorage.getItem('layoutflow-guide-theme') === 'dark' || (!localStorage.getItem('layoutflow-guide-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+  document.body.classList.add('dark');
+}
+
+// Progress bar scroll tracking
+const sections = document.querySelectorAll('.section');
+const dots = document.querySelectorAll('.progress-bar .dot');
+const lines = document.querySelectorAll('.progress-bar .line');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      dots.forEach((dot, i) => {
+        const href = dot.getAttribute('href')?.replace('#', '');
+        const targetIdx = Array.from(sections).findIndex(s => s.id === href);
+        const currentIdx = Array.from(sections).findIndex(s => s.id === id);
+        dot.classList.remove('active', 'done');
+        if (targetIdx < currentIdx) dot.classList.add('done');
+        else if (targetIdx === currentIdx) dot.classList.add('active');
+      });
+      lines.forEach((line, i) => {
+        line.classList.toggle('done', i < Array.from(sections).findIndex(s => s.id === id));
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

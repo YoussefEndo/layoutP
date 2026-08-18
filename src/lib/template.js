@@ -4,7 +4,7 @@
 // so users can fill in their own layout data
 // ──────────────────────────────────────────────────────────
 
-const HEADERS = ["productCode", "size", "location", "printingStatus"];
+const HEADERS = ["productCode", "size", "location", "printingStatus", "isActive"];
 
 /**
  * Download an empty XLSX import template (headers only).
@@ -39,6 +39,7 @@ export async function downloadTemplateXLSX() {
     { wch: 14 },
     { wch: 14 },
     { wch: 16 },
+    { wch: 12 },
   ];
 
   // Style the header row (bold white text on accent-colored background)

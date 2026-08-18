@@ -94,6 +94,9 @@ export async function PUT(request, { params }) {
       }
       updateData.printingStatus = status;
     }
+    if (body.isActive !== undefined) {
+      updateData.isActive = Boolean(body.isActive);
+    }
 
     const updated = await prisma.layout.update({
       where: { id: existing.id },

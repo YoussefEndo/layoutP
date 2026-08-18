@@ -4,7 +4,7 @@
 // ──────────────────────────────────────────────────────────
 
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth";
+import { verifyToken } from "@/lib/jwt";
 
 // Routes that don't require authentication
 const PUBLIC_ROUTES = [

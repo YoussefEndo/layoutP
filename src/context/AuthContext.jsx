@@ -15,7 +15,6 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const router = useRouter();
 
   // Fetch current user on mount
@@ -46,19 +45,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    async (email, password) => {
-      setError(null);
-
+    async (username, password) => {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username, password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Login failed");
         throw new Error(data.error || "Login failed");
       }
 
@@ -94,7 +90,6 @@ export function AuthProvider({ children }) {
       value={{
         user,
         loading,
-        error,
         login,
         logout,
         hasPermission: checkPermission,

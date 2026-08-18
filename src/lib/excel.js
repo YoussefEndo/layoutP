@@ -127,11 +127,16 @@ export function parseLayoutImport(rows) {
       errors.push(`Row ${rowNum}: Invalid printingStatus "${row.printingStatus}" — using "not_done"`);
     }
 
+    // isActive: accepts true/false, yes/no, active/inactive, 1/0
+    const activeRaw = (row.isActive ?? row.active ?? "true").toString().trim().toLowerCase();
+    const isActive = !["false", "no", "inactive", "0"].includes(activeRaw);
+
     layouts.push({
       productCode: row.productCode.trim(),
       size: row.size.trim(),
       location: row.location.trim(),
       printingStatus: ["done", "not_done"].includes(status) ? status : "not_done",
+      isActive,
     });
   }
 

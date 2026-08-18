@@ -44,37 +44,97 @@ async function main() {
   }
   console.log(`  ✓ ${Object.keys(permissions).length} permissions created`);
 
+  // ── Roles ──────────────────────────────────────────────────
   console.log('\n  Creating roles...');
-  const adminRole = await prisma.role.upsert({ where: { name: 'admin' }, update: {}, create: { name: 'admin', description: 'System administrator with full access', isSystem: true } });
-  console.log('  ✓ Admin role created');
-  const operatorRole = await prisma.role.upsert({ where: { name: 'operator' }, update: {}, create: { name: 'operator', description: 'Layout operator', isSystem: true } });
-  console.log('  ✓ Operator role created');
-  const viewerRole = await prisma.role.upsert({ where: { name: 'viewer' }, update: {}, create: { name: 'viewer', description: 'Read-only access', isSystem: true } });
-  console.log('  ✓ Viewer role created');
 
+  const adminRole = await prisma.role.upsert({
+    where: { name: 'admin' },
+    update: { description: 'System administrator with full access' },
+    create: { name: 'admin', description: 'System administrator with full access', isSystem: true },
+  });
+  console.log('  ✓ Admin role');
+
+  const technicienRole = await prisma.role.upsert({
+    where: { name: 'technicien' },
+    update: { description: 'Technician — manages and updates layouts on the floor' },
+    create: { name: 'technicien', description: 'Technician — manages and updates layouts on the floor', isSystem: true },
+  });
+  console.log('  ✓ Technicien role');
+
+  const autocadRole = await prisma.role.upsert({
+    where: { name: 'autocad' },
+    update: { description: 'AutoCAD operator — views and updates layout details for CAD work' },
+    create: { name: 'autocad', description: 'AutoCAD operator — views and updates layout details for CAD work', isSystem: true },
+  });
+  console.log('  ✓ Autocad role');
+
+  const visitorRole = await prisma.role.upsert({
+    where: { name: 'visitor' },
+    update: { description: 'Visitor — read-only access to view layouts' },
+    create: { name: 'visitor', description: 'Visitor — read-only access to view layouts', isSystem: true },
+  });
+  console.log('  ✓ Visitor role');
+
+  // ── Permission assignments ─────────────────────────────────
   console.log('\n  Assigning permissions to roles...');
+
+  // Admin: ALL permissions
   const allPermissionIds = Object.values(permissions).map(p => p.id);
   for (const permId of allPermissionIds) {
-    await prisma.rolePermission.upsert({ where: { roleId_permissionId: { roleId: adminRole.id, permissionId: permId } }, update: {}, create: { roleId: adminRole.id, permissionId: permId } });
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId: adminRole.id, permissionId: permId } },
+      update: {},
+      create: { roleId: adminRole.id, permissionId: permId },
+    });
   }
-  console.log('  ✓ Admin: all permissions');
+  console.log('  ✓ Admin: all 19 permissions');
 
-  const operatorPerms = ['layouts.create', 'layouts.read', 'layouts.update', 'layouts.print', 'import.excel', 'export.data'];
-  for (const permName of operatorPerms) {
+  // Technicien: full layout CRUD + print + import/export + audit read
+  const technicienPerms = [
+    'layouts.create', 'layouts.read', 'layouts.update', 'layouts.delete', 'layouts.print',
+    'import.excel', 'export.data',
+    'audit.read',
+  ];
+  for (const permName of technicienPerms) {
     if (permissions[permName]) {
-      await prisma.rolePermission.upsert({ where: { roleId_permissionId: { roleId: operatorRole.id, permissionId: permissions[permName].id } }, update: {}, create: { roleId: operatorRole.id, permissionId: permissions[permName].id } });
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: technicienRole.id, permissionId: permissions[permName].id } },
+        update: {},
+        create: { roleId: technicienRole.id, permissionId: permissions[permName].id },
+      });
     }
   }
-  console.log('  ✓ Operator: layout + import/export permissions');
+  console.log('  ✓ Technicien: layout CRUD + print + import/export + audit.read');
 
-  if (permissions['layouts.read']) {
-    await prisma.rolePermission.upsert({ where: { roleId_permissionId: { roleId: viewerRole.id, permissionId: permissions['layouts.read'].id } }, update: {}, create: { roleId: viewerRole.id, permissionId: permissions['layouts.read'].id } });
+  // Autocad: view layouts + update details + export
+  const autocadPerms = [
+    'layouts.read', 'layouts.update',
+    'export.data',
+  ];
+  for (const permName of autocadPerms) {
+    if (permissions[permName]) {
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: autocadRole.id, permissionId: permissions[permName].id } },
+        update: {},
+        create: { roleId: autocadRole.id, permissionId: permissions[permName].id },
+      });
+    }
   }
-  console.log('  ✓ Viewer: read-only permission');
+  console.log('  ✓ Autocad: layouts.read + layouts.update + export.data');
 
+  // Visitor: read-only
+  if (permissions['layouts.read']) {
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId: visitorRole.id, permissionId: permissions['layouts.read'].id } },
+      update: {},
+      create: { roleId: visitorRole.id, permissionId: permissions['layouts.read'].id },
+    });
+  }
+  console.log('  ✓ Visitor: layouts.read only');
+
+  // ── Default admin user ─────────────────────────────────────
   console.log('\n  Assigning roles to users...');
 
-  // Create default admin user if none exists
   let adminUser = await prisma.user.findUnique({ where: { email: 'admin@layoutflow.com' } });
   if (!adminUser) {
     const bcrypt = require('bcryptjs');
@@ -88,7 +148,7 @@ async function main() {
         isActive: true,
       },
     });
-    console.log('  ✓ Default admin user created (admin@layoutflow.com / admin1234)');
+    console.log('  ✓ Default admin user created (admin / admin1234)');
   } else {
     console.log('  ✓ Admin user already exists');
   }
@@ -108,6 +168,12 @@ async function main() {
 
   console.log('\n──────────────────────────────────────');
   console.log('  ✅  Database seeded successfully!');
+  console.log('');
+  console.log('  Roles:');
+  console.log('    admin      → all permissions');
+  console.log('    technicien → layout CRUD + print + import/export + audit');
+  console.log('    autocad    → view + update layouts + export');
+  console.log('    visitor    → read-only');
   console.log('──────────────────────────────────────\n');
 }
 

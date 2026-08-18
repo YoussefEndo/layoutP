@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
 
 export default function AdminPage() {
   const { user, hasPermission } = useAuth();
@@ -32,7 +34,7 @@ export default function AdminPage() {
         }
         if (layoutsRes.ok) {
           const layoutsData = await layoutsRes.json();
-          setStats((prev) => ({ ...prev, layouts: layoutsData.layouts?.length || 0 }));
+          setStats((prev) => ({ ...prev, layouts: layoutsData.pagination?.total || 0 }));
         }
         if (logsRes.ok) {
           const logsData = await logsRes.json();
@@ -70,22 +72,24 @@ export default function AdminPage() {
             </svg>
             Dashboard
           </button>
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-xs">
-              <Image
-                src="/Motherson_transparent.png"
-                alt="Motherson"
-                width={28}
-                height={28}
-                className="h-7 w-7 object-contain"
-              />
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-[122px] shrink-0">
+                <img
+                  src="/Motherson_transparent.png"
+                  alt="Motherson"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <h1 className="heading-1">Admin Panel</h1>
+                <p className="body">
+                  Manage users, roles, permissions, and view audit logs
+                </p>
+
+              </div>
             </div>
-            <div>
-              <h1 className="heading-1">Admin Panel</h1>
-              <p className="body">
-                Manage users, roles, permissions, and view audit logs
-              </p>
-            </div>
+            <ThemeToggle />
           </div>
         </div>
 
@@ -209,6 +213,8 @@ export default function AdminPage() {
           )}
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

@@ -80,6 +80,7 @@ export async function POST(request) {
             size: layout.size,
             location: layout.location,
             printingStatus: layout.printingStatus,
+            isActive: layout.isActive,
             updatedById: user.id,
           },
         });

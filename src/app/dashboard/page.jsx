@@ -1,43 +1,17 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import ImportLayoutModal from "@/components/ImportLayoutModal";
+import StatusBadge from "@/components/StatusBadge";
+import ActiveBadge from "@/components/ActiveBadge";
+import ThemeToggle from "@/components/ThemeToggle";
+
 
 const STATUS_OPTIONS = ["All", "done", "not_done"];
-
-// ---------------------------------------------------------------------------
-// Status badge component (Modern & Bold)
-// ---------------------------------------------------------------------------
-function StatusBadge({ status, size = "default" }) {
-  const isDone = status === "done";
-  const sm = size === "sm";
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold leading-none ${
-        isDone
-          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
-          : "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
-      } ${sm ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-xs"}`}
-    >
-      <span className={`relative flex ${sm ? "h-1.5 w-1.5" : "h-2 w-2"}`}>
-        <span
-          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-            isDone ? "bg-emerald-400" : "bg-amber-400"
-          }`}
-        />
-        <span
-          className={`relative inline-flex h-full w-full rounded-full ${
-            isDone ? "bg-emerald-500" : "bg-amber-500"
-          }`}
-        />
-      </span>
-      {isDone ? "Done" : "Not Done"}
-    </span>
-  );
-}
+const ACTIVE_OPTIONS = ["All", "active", "inactive"];
 
 // ---------------------------------------------------------------------------
 // Inline-editable cell
@@ -112,6 +86,37 @@ function EditableCell({ value, field, layoutId, productCode, onSave, onCancel })
     );
   }
 
+  // Active status gets a dropdown — saves immediately when changed
+  if (field === "isActive") {
+    return (
+      <select
+        ref={inputRef}
+        value={editValue ? "active" : "inactive"}
+        onChange={async (e) => {
+          const newVal = e.target.value === "active";
+          setEditValue(newVal);
+          if (newVal !== value) {
+            setSaving(true);
+            try {
+              await onSave(productCode, { [field]: newVal });
+            } finally {
+              setSaving(false);
+              onCancel(layoutId, field);
+            }
+          } else {
+            onCancel(layoutId, field);
+          }
+        }}
+        onKeyDown={handleKeyDown}
+        disabled={saving}
+        className="input h-8 !px-2 !py-0.5"
+      >
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    );
+  }
+
   return (
     <input
       ref={inputRef}
@@ -137,6 +142,7 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
     { key: "size", label: "Size" },
     { key: "location", label: "Location" },
     { key: "printingStatus", label: "Printing Status" },
+    { key: "isActive", label: "Active" },
     { key: "lastUpdate", label: "Last Update" },
     { key: "updatedBy", label: "Updated By" },
   ];
@@ -152,11 +158,11 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
     );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-gradient-to-r from-[var(--accent-light)] via-white to-[var(--accent-light)] group">
+            <tr className="bg-gradient-to-r from-[var(--accent-light)] via-[var(--surface)] to-[var(--accent-light)] group">
               <th className="w-1 px-0 py-0" />
               {headers.map(({ key, label }) => {
                 if (key === "actions") return null;
@@ -216,7 +222,7 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
                 <tr
                   key={layout.id}
                   className={`group relative transition-all duration-150 ${
-                    i % 2 === 0 ? "bg-white" : "bg-[var(--background-alt)]"
+                    i % 2 === 0 ? "bg-[var(--surface)]" : "bg-[var(--background-alt)]"
                   } hover:shadow-sm hover:brightness-[0.99]`}
                 >
                   {/* Status accent bar on the left */}
@@ -334,6 +340,32 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
                     )}
                   </td>
 
+                  {/* Active status */}
+                  <td
+                    className={`px-4 py-3.5 ${
+                      isEditing(layout.id, "isActive")
+                        ? ""
+                        : "cursor-pointer hover:bg-[var(--accent-light)]/50"
+                    }`}
+                    onClick={() =>
+                      !isEditing(layout.id, "isActive") &&
+                      startEditing(layout.id, "isActive")
+                    }
+                  >
+                    {isEditing(layout.id, "isActive") ? (
+                      <EditableCell
+                        value={layout.isActive !== false}
+                        field="isActive"
+                        layoutId={layout.id}
+                        productCode={layout.productCode}
+                        onSave={(pc, updates) => onSaveCell(layout.id, pc, updates)}
+                        onCancel={cancelEditing}
+                      />
+                    ) : (
+                      <ActiveBadge isActive={layout.isActive} />
+                    )}
+                  </td>
+
                   {/* Last Update */}
                   <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[var(--foreground-tertiary)]">
                     <span className="inline-flex items-center gap-1.5">
@@ -363,7 +395,7 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
                         className={`rounded-lg p-1.5 text-sm transition-all ${
                           deletingId === layout.id
                             ? "text-[var(--foreground-tertiary)]"
-                            : "text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100"
+                            : "text-[var(--danger)] hover:bg-[var(--danger-light)] opacity-0 group-hover:opacity-100"
                         }`}
                         title="Delete layout"
                       >
@@ -388,7 +420,7 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-[var(--border-light)] bg-gradient-to-r from-[var(--background-alt)] via-white to-[var(--background-alt)] px-4 py-2.5 text-xs text-[var(--foreground-tertiary)]">
+      <div className="flex items-center justify-between border-t border-[var(--border-light)] bg-gradient-to-r from-[var(--background-alt)] via-[var(--surface)] to-[var(--background-alt)] px-4 py-2.5 text-xs text-[var(--foreground-tertiary)]">
         <span className="font-medium">
           {layouts.length} row{layouts.length !== 1 ? "s" : ""}
         </span>
@@ -416,6 +448,7 @@ function EditLayoutModal({ layout, onClose, onSave, saving, error }) {
     size: layout?.size || "",
     location: layout?.location || "",
     printingStatus: layout?.printingStatus || "not_done",
+    isActive: layout?.isActive !== undefined ? layout.isActive : true,
   });
 
   const handleSubmit = async (e) => {
@@ -481,9 +514,24 @@ function EditLayoutModal({ layout, onClose, onSave, saving, error }) {
             </select>
           </div>
 
+          {/* Active Status */}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
+              Active Status
+            </label>
+            <select
+              value={form.isActive ? "active" : "inactive"}
+              onChange={(e) => setForm({ ...form, isActive: e.target.value === "active" })}
+              className="input"
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
           {/* Error */}
           {error && (
-            <div className="rounded-lg border border-[#dc2626]/15 bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#dc2626]">
+            <div className="rounded-lg border border-[var(--danger)]/15 bg-[var(--danger-light)] px-3.5 py-2.5 text-sm text-[var(--danger)]">
               {error}
             </div>
           )}
@@ -523,8 +571,8 @@ function ConfirmDeleteModal({ layout, onClose, onConfirm, deleting }) {
       <div className="modal-content max-w-sm" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="relative flex items-center justify-center border-b border-[var(--border)] px-5 py-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-            <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--danger-light)]">
+            <svg className="h-6 w-6 text-[var(--danger)]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
           </div>
@@ -548,7 +596,7 @@ function ConfirmDeleteModal({ layout, onClose, onConfirm, deleting }) {
             Are you sure you want to delete{" "}
             <strong className="font-semibold text-[var(--foreground)]">{layout.productCode}</strong>?
             <br />
-            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
+            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--danger-light)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
               </svg>
@@ -566,7 +614,7 @@ function ConfirmDeleteModal({ layout, onClose, onConfirm, deleting }) {
             type="button"
             onClick={onConfirm}
             disabled={deleting}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-[var(--danger)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[var(--danger)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {deleting ? (
               <>
@@ -600,10 +648,10 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-xl border bg-white transition-all duration-300 ${
+      className={`group relative overflow-hidden rounded-xl border bg-[var(--surface)] transition-all duration-300 ${
         isDone
-          ? "border-emerald-200/60 shadow-sm shadow-emerald-200/20 hover:border-emerald-300/60 hover:shadow-lg hover:shadow-emerald-200/30"
-          : "border-amber-200/60 shadow-sm shadow-amber-200/20 hover:border-amber-300/60 hover:shadow-lg hover:shadow-amber-200/30"
+          ? "border-[var(--success)]/40 shadow-sm hover:border-[var(--success)]/70 hover:shadow-lg"
+          : "border-[var(--warning)]/40 shadow-sm hover:border-[var(--warning)]/70 hover:shadow-lg"
       } hover:-translate-y-1`}
     >
       {/* Top accent strip */}
@@ -616,15 +664,21 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
       />
 
       {/* Glass shimmer overlay on hover */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-transparent to-white/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[var(--surface-hover)]/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
       {/* Content */}
       <div className="relative p-4">
-        {/* Product code + status row */}
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h3 className="font-mono text-sm font-bold tracking-tight text-[var(--foreground)]">
-            {layout.productCode}
-          </h3>
+        {/* Product code (full width, truncates if too long) */}
+        <h3
+          className="mb-2 truncate font-mono text-sm font-bold tracking-tight text-[var(--foreground)]"
+          title={layout.productCode}
+        >
+          {layout.productCode}
+        </h3>
+
+        {/* Status badges (wrap to their own line, never clip) */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <ActiveBadge isActive={layout.isActive} size="sm" />
           <StatusBadge status={layout.printingStatus} size="sm" />
         </div>
 
@@ -632,7 +686,7 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2.5">
             <div className={`flex h-6 w-6 items-center justify-center rounded-md ${
-              isDone ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
+              isDone ? "bg-[var(--success-light)] text-[var(--success)]" : "bg-[var(--warning-light)] text-[var(--warning)]"
             }`}>
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
@@ -642,7 +696,7 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
           </div>
           <div className="flex items-center gap-2.5">
             <div className={`flex h-6 w-6 items-center justify-center rounded-md ${
-              isDone ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
+              isDone ? "bg-[var(--success-light)] text-[var(--success)]" : "bg-[var(--warning-light)] text-[var(--warning)]"
             }`}>
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -653,27 +707,27 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-light)] pt-3 text-xs">
-          <div className="flex items-center gap-1.5 text-[var(--foreground-tertiary)]">
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+        {/* Footer — shrink-safe so date & user never wrap */}
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)] pt-3 text-xs">
+          <div className="flex min-w-0 items-center gap-1.5 text-[var(--foreground-tertiary)]">
+            <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182" />
             </svg>
-            <span>{layout.lastUpdate}</span>
+            <span className="truncate" title={layout.lastUpdate}>{layout.lastUpdate}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 text-[var(--foreground-tertiary)]">
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 text-[var(--foreground-tertiary)]">
+              <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
               </svg>
-              <span>{layout.updatedBy}</span>
+              <span className="max-w-[90px] truncate" title={layout.updatedBy}>{layout.updatedBy}</span>
             </span>
             <button
               onClick={() => onEdit(layout)}
               className={`rounded-lg p-1.5 opacity-0 transition-all group-hover:opacity-100 ${
                 isDone
-                  ? "text-emerald-500 hover:bg-emerald-50"
-                  : "text-amber-500 hover:bg-amber-50"
+                  ? "text-[var(--success)] hover:bg-[var(--success-light)]"
+                  : "text-[var(--warning)] hover:bg-[var(--warning-light)]"
               }`}
               title="Edit layout"
             >
@@ -687,8 +741,8 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
                 disabled={isDeleting}
                 className={`rounded-lg p-1.5 opacity-0 transition-all group-hover:opacity-100 ${
                   isDeleting
-                    ? "text-gray-300"
-                    : "text-red-500 hover:bg-red-50"
+                    ? "text-[var(--foreground-tertiary)]"
+                    : "text-[var(--danger)] hover:bg-[var(--danger-light)]"
                 }`}
                 title="Delete layout"
               >
@@ -712,6 +766,164 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
 }
 
 // ---------------------------------------------------------------------------
+// Donut chart (pure SVG, animated sweep on load)
+// ---------------------------------------------------------------------------
+function DonutChart({ value, total, colors, gradientId }) {
+  const [progress, setProgress] = useState(0);
+  const size = 148;
+  const stroke = 14;
+  const r = (size - stroke) / 2;
+  const C = 2 * Math.PI * r;
+  const pct = total > 0 ? Math.min(100, (value / total) * 100) : 0;
+
+  useEffect(() => {
+    const t = setTimeout(() => setProgress(pct), 120);
+    return () => clearTimeout(t);
+  }, [pct]);
+
+  return (
+    <div className="relative h-[148px] w-[148px]">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={colors[0]} />
+            <stop offset="100%" stopColor={colors[1]} />
+          </linearGradient>
+        </defs>
+
+        {/* Track ring */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--border-light)"
+          strokeWidth={stroke}
+        />
+
+        {/* Progress ring (animated) */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={`url(#${gradientId})`}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${(progress / 100) * C} ${C}`}
+          style={{
+            transition: "stroke-dasharray 1.1s cubic-bezier(0.22, 1, 0.36, 1)",
+            filter: `drop-shadow(0 0 6px ${colors[0]}66)`,
+          }}
+        />
+      </svg>
+
+      {/* Center label */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-extrabold leading-none tracking-tight text-[var(--foreground)] tabular-nums">
+          {value.toLocaleString()}
+        </span>
+        <span className="mt-1 text-[11px] font-semibold text-[var(--foreground-tertiary)]">
+          {Math.round(pct)}%
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard stats section (4 donut charts)
+// ---------------------------------------------------------------------------
+function StatsSection({ stats }) {
+  if (!stats) return null;
+
+  const items = [
+    {
+      id: "donut-total",
+      label: "Total Layouts",
+      value: stats.total,
+      total: stats.total,
+      colors: ["#6366f1", "#a78bfa"],
+      chip: "bg-[var(--accent-light)] text-[var(--accent)]",
+      sub: `${stats.total.toLocaleString()} layouts in the system`,
+      icon: (
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+      ),
+    },
+    {
+      id: "donut-active",
+      label: "Active",
+      value: stats.active,
+      total: stats.total,
+      colors: ["#10b981", "#34d399"],
+      chip: "bg-[var(--success-light)] text-[var(--success)]",
+      sub: `${stats.inactive.toLocaleString()} inactive`,
+      icon: (
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+    },
+    {
+      id: "donut-printed",
+      label: "Printed",
+      value: stats.printed,
+      total: stats.total,
+      colors: ["#3b82f6", "#60a5fa"],
+      chip: "bg-[var(--info-light)] text-[var(--info)]",
+      sub: `${stats.notPrinted.toLocaleString()} not printed yet`,
+      icon: (
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25H21a.75.75 0 01.75.75v6a.75.75 0 01-.75.75h-1.5m-15 0H3a.75.75 0 01-.75-.75V9a.75.75 0 01.75-.75h3.75M17.25 15v3a1.5 1.5 0 01-1.5 1.5H8.25a1.5 1.5 0 01-1.5-1.5v-3m13.5-3.75h-.008v.008h.008v-.008zM8.25 8.25V6a1.5 1.5 0 011.5-1.5h4.5a1.5 1.5 0 011.5 1.5v2.25" />
+        </svg>
+      ),
+    },
+    {
+      id: "donut-located",
+      label: "Located",
+      value: stats.located,
+      total: stats.total,
+      colors: ["#f59e0b", "#fbbf24"],
+      chip: "bg-[var(--warning-light)] text-[var(--warning)]",
+      sub: `${stats.notLocated.toLocaleString()} not located`,
+      icon: (
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className="flex flex-col items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:shadow-md"
+        >
+          <div className="mb-3 flex items-center gap-2">
+            <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.chip}`}>
+              {item.icon}
+            </span>
+            <span className="text-sm font-bold text-[var(--foreground)]">{item.label}</span>
+          </div>
+          <DonutChart
+            value={item.value}
+            total={item.total}
+            colors={item.colors}
+            gradientId={item.id}
+          />
+          <p className="mt-3 text-xs text-[var(--foreground-tertiary)]">{item.sub}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Dashboard page
 // ---------------------------------------------------------------------------
 export default function DashboardPage() {
@@ -720,7 +932,9 @@ export default function DashboardPage() {
   const [searchCode, setSearchCode] = useState("");
   const [searchLocation, setSearchLocation] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [activeFilter, setActiveFilter] = useState("All");
   const [layouts, setLayouts] = useState([]);
+  const [stats, setStats] = useState(null);
   const [layoutsLoading, setLayoutsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -758,6 +972,8 @@ export default function DashboardPage() {
       if (opts.search ?? searchCode) params.set("search", opts.search ?? searchCode);
       if (opts.location ?? searchLocation) params.set("location", opts.location ?? searchLocation);
       if (opts.status ?? statusFilter) params.set("status", opts.status ?? statusFilter);
+      if ((opts.active ?? activeFilter) && (opts.active ?? activeFilter) !== "All")
+        params.set("isActive", opts.active ?? activeFilter);
       if (opts.sortBy ?? sortColumn) params.set("sortBy", opts.sortBy ?? sortColumn);
       if (opts.sortDirection ?? sortDirection) params.set("sortDirection", opts.sortDirection ?? sortDirection);
 
@@ -767,6 +983,7 @@ export default function DashboardPage() {
         throw new Error(data.error || `Failed to fetch layouts (${res.status})`);
       }
       setLayouts(data.layouts);
+      if (data.stats) setStats(data.stats);
       if (data.pagination) {
         setPage(data.pagination.page);
         setTotal(data.pagination.total);
@@ -811,7 +1028,7 @@ export default function DashboardPage() {
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
-  }, [searchCode, searchLocation, statusFilter]);
+  }, [searchCode, searchLocation, statusFilter, activeFilter]);
 
   useEffect(() => {
     if (!showUserMenu) return;
@@ -872,6 +1089,7 @@ export default function DashboardPage() {
       if (searchCode) params.set("search", searchCode);
       if (searchLocation) params.set("location", searchLocation);
       if (statusFilter && statusFilter !== "All") params.set("status", statusFilter);
+      if (activeFilter && activeFilter !== "All") params.set("isActive", activeFilter);
       if (sortColumn) params.set("sortBy", sortColumn);
       if (sortDirection) params.set("sortDirection", sortDirection);
 
@@ -879,6 +1097,7 @@ export default function DashboardPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.layouts) {
         setLayouts(data.layouts);
+        if (data.stats) setStats(data.stats);
         if (data.pagination) {
           setPage(data.pagination.page);
           setTotal(data.pagination.total);
@@ -958,6 +1177,7 @@ export default function DashboardPage() {
       size: raw.size,
       location: raw.location,
       printingStatus: raw.printingStatus,
+      isActive: raw.isActive,
       lastUpdate: fmtDate(raw.updatedAt || raw.createdAt),
       updatedBy:
         raw.updatedBy?.displayName ||
@@ -1044,25 +1264,25 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
       {/* ── Header ── */}
-      <header className="border-b border-[var(--border)] bg-white/80 backdrop-blur-lg">
+      <header className="relative z-40 border-b border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-lg">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="relative h-9 w-9 overflow-hidden rounded-lg bg-white shadow-xs">
-              <Image
+            <div className="h-[52px] w-[99px] shrink-0">
+              <img
                 src="/Motherson_transparent.png"
                 alt="Motherson"
-                fill
-                className="object-contain p-0.5"
-                sizes="36px"
+                className="h-full w-full object-contain"
               />
             </div>
             <h1 className="text-base font-bold tracking-tight text-[var(--foreground)]">
-              LayoutFlow
+              
             </h1>
           </div>
 
-          {/* User menu */}
-          <div className="relative">
+          {/* Theme toggle + user menu */}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <div className="relative">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -1086,7 +1306,7 @@ export default function DashboardPage() {
             </button>
 
             {showUserMenu && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[var(--border)] bg-white p-1.5 shadow-lg animate-scale-in">
+              <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-lg animate-scale-in">
                 <div className="border-b border-[var(--border-light)] px-3 py-2">
                   <p className="text-sm font-medium text-[var(--foreground)]">
                     {user.displayName}
@@ -1120,6 +1340,7 @@ export default function DashboardPage() {
                 </button>
               </div>
             )}
+            </div>
           </div>
         </div>
       </header>
@@ -1132,6 +1353,9 @@ export default function DashboardPage() {
             <h2 className="heading-1">Layouts</h2>
             <p className="mt-1 body">
               {total.toLocaleString()} layout{total !== 1 ? "s" : ""} found
+              <span className="ml-2 text-[10px] tracking-wide text-[var(--foreground-tertiary)]">
+                · Created by <span className="font-medium">Youssef Boubouche</span> & <span className="font-medium">Mohamed Ali Trifess</span>
+              </span>
               {layoutsLoading && layouts.length > 0 && (
                 <span className="ml-2 inline-flex items-center gap-1 text-xs text-[var(--foreground-tertiary)]">
                   <svg className="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -1146,7 +1370,7 @@ export default function DashboardPage() {
 
           {/* View toggle + Export */}
           <div className="flex items-center gap-2">
-            <div className="flex overflow-hidden rounded-lg border border-[var(--border)] bg-white p-0.5 shadow-xs">
+            <div className="flex overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-xs">
               <button
                 onClick={() => setViewMode("card")}
                 className={`rounded-md p-1.5 text-sm transition-all duration-150 ${
@@ -1242,8 +1466,11 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* ── Stats donut charts ── */}
+        <StatsSection stats={stats} />
+
         {/* ── Filter bar ── */}
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--foreground-tertiary)]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -1281,6 +1508,22 @@ export default function DashboardPage() {
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt === "All" ? "All statuses" : opt === "done" ? "Done" : "Not Done"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="relative">
+            <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--foreground-tertiary)] pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <select
+              value={activeFilter}
+              onChange={(e) => setActiveFilter(e.target.value)}
+              className="input !pl-9"
+            >
+              {ACTIVE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt === "All" ? "All activity" : opt === "active" ? "Active" : "Inactive"}
                 </option>
               ))}
             </select>
@@ -1385,7 +1628,7 @@ export default function DashboardPage() {
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-white py-20">
+          <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface)] py-20">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--background-alt)]">
               <svg className="h-6 w-6 text-[var(--foreground-tertiary)]" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -1396,7 +1639,7 @@ export default function DashboardPage() {
             </p>
             {!layoutsLoading && (
               <button
-                onClick={() => { setSearchCode(""); setSearchLocation(""); setStatusFilter("All"); }}
+                onClick={() => { setSearchCode(""); setSearchLocation(""); setStatusFilter("All"); setActiveFilter("All"); }}
                 className="mt-3 text-sm font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
               >
                 Clear all filters
@@ -1418,7 +1661,7 @@ export default function DashboardPage() {
 
       {/* Delete success toast */}
       {deleteSuccess && (
-        <div className="fixed bottom-4 left-4 z-50 animate-slide-up rounded-lg border border-emerald-500/20 bg-white px-4 py-3 text-sm text-emerald-700 shadow-lg">
+        <div className="fixed bottom-4 left-4 z-50 animate-slide-up rounded-lg border border-[var(--success)]/20 bg-[var(--surface)] px-4 py-3 text-sm text-[var(--success)] shadow-lg">
           <span className="flex items-center gap-2">
             <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1432,8 +1675,13 @@ export default function DashboardPage() {
 
       {/* Delete error toast */}
       {deleteError && (
-        <div className="fixed bottom-20 left-4 z-50 animate-slide-up rounded-lg border border-[#dc2626]/15 bg-white px-4 py-3 text-sm text-[#dc2626] shadow-lg">
-          {deleteError}
+        <div className="fixed bottom-20 left-4 z-50 animate-slide-up rounded-lg border border-[var(--danger)]/15 bg-[var(--danger-light)] px-4 py-3 text-sm text-[var(--danger)] shadow-lg">
+          <span className="flex items-center gap-2">
+            <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <span>{deleteError}</span>
+          </span>
         </div>
       )}
 
@@ -1449,7 +1697,7 @@ export default function DashboardPage() {
 
       {/* Inline cell save error toast */}
       {cellSaveError && (
-        <div className="fixed bottom-4 right-4 z-50 animate-slide-up rounded-lg border border-[#dc2626]/15 bg-white px-4 py-3 text-sm text-[#dc2626] shadow-lg">
+        <div className="fixed bottom-4 right-4 z-50 animate-slide-up rounded-lg border border-[var(--danger)]/15 bg-[var(--surface)] px-4 py-3 text-sm text-[var(--danger)] shadow-lg">
           {cellSaveError}
         </div>
       )}
@@ -1464,6 +1712,7 @@ export default function DashboardPage() {
           error={editError}
         />
       )}
+
     </div>
   );
 }

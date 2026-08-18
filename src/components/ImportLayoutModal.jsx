@@ -169,14 +169,15 @@ export default function ImportLayoutModal({ isOpen, onClose, onSuccess }) {
             </div>
             <div className="p-4">
               <pre className="overflow-x-auto rounded-lg bg-[var(--background-alt)] p-3 text-xs text-[var(--foreground-secondary)] font-mono">
-{`productCode,size,location,printingStatus
-A4-BLUE,210x297mm,Shelf-A,not_done
-A3-RED,297x420mm,Shelf-B,done`}</pre>
+{`productCode,size,location,printingStatus,isActive
+A4-BLUE,210x297mm,Shelf-A,not_done,true
+A3-RED,297x420mm,Shelf-B,done,false`}</pre>
               <p className="mt-2 body-small">
                 Columns: <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">productCode</code>,{" "}
                 <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">size</code>,{" "}
                 <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">location</code>,{" "}
-                <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">printingStatus</code> (optional, default: not_done)
+                <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">printingStatus</code> (optional, default: not_done),{" "}
+                <code className="rounded bg-[var(--accent-light)] px-1 py-0.5 font-mono text-[var(--accent)]">isActive</code> (optional, default: true)
               </p>
             </div>
           </div>
@@ -214,7 +215,7 @@ A3-RED,297x420mm,Shelf-B,done`}</pre>
               value={csvText}
               onChange={(e) => { setCsvText(e.target.value); setResult(null); setError(null); }}
               rows={6}
-              placeholder="productCode,size,location,printingStatus&#10;..."
+              placeholder="productCode,size,location,printingStatus,isActive&#10;..."
               className="input !py-2.5 font-mono text-xs"
             />
           </div>

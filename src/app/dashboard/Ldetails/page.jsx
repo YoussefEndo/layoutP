@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import PrintToggle from "@/components/PrintToggle";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
 
 function LayoutDetailsInner() {
   const { user } = useAuth();
@@ -118,17 +120,20 @@ function LayoutDetailsInner() {
           </div>
         )}
 
-        {/* Back button */}
-        <button
-          onClick={() => router.push("/dashboard")}
-          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--foreground-tertiary)] transition-colors hover:text-[var(--accent)]"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          Back to Dashboard
-        </button>
+        {/* Top bar: theme toggle + back button */}
+        <div className="mb-6 flex items-center justify-between">
+          <button
+            onClick={() => router.push("/dashboard")}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--foreground-tertiary)] transition-colors hover:text-[var(--accent)]"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Back to Dashboard
+          </button>
+          <ThemeToggle />
+        </div>
 
         {/* Layout details card */}
         <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
@@ -179,6 +184,21 @@ function LayoutDetailsInner() {
               </span>
             </div>
 
+            <div className="rounded-xl bg-[var(--background-alt)] p-4">
+              <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--foreground-tertiary)]">
+                Active Status
+              </label>
+              <span
+                className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                  layout.isActive !== false
+                    ? "bg-blue-50 text-blue-700"
+                    : "bg-gray-100 text-gray-500"
+                }`}
+              >
+                {layout.isActive !== false ? "Active" : "Inactive"}
+              </span>
+            </div>
+
             {layout.createdAt && (
               <div className="rounded-xl bg-[var(--background-alt)] p-4">
                 <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--foreground-tertiary)]">
@@ -225,6 +245,8 @@ function LayoutDetailsInner() {
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

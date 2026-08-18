@@ -107,6 +107,7 @@ model Layout {
   size           String
   location       String
   printingStatus String   @default("not_done") // "done" | "not_done"
+  isActive       Boolean  @default(true) // active / non-active
   createdById    Int?
   updatedById    Int?
   createdAt      DateTime @default(now())
@@ -119,4 +120,5 @@ model Layout {
   @@index([productCode], name: "idx_layout_product_code")
   @@index([location], name: "idx_layout_location")
   @@index([printingStatus], name: "idx_layout_printing_status")
+  @@index([isActive], name: "idx_layout_is_active")
 }

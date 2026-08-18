@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
 
 function DetailsCell({ details }) {
   const [expanded, setExpanded] = useState(false);
@@ -117,14 +119,19 @@ export default function AuditLogsPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-6 animate-fade-in">
-          <button onClick={() => router.push("/admin")} className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--foreground-tertiary)] transition-colors hover:text-[var(--accent)]">
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
-            </svg>
-            Admin
-          </button>
-          <h1 className="heading-1">Audit Logs</h1>
-          <p className="body mt-1">Track who accessed the system and what actions they performed</p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <button onClick={() => router.push("/admin")} className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--foreground-tertiary)] transition-colors hover:text-[var(--accent)]">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
+                </svg>
+                Admin
+              </button>
+              <h1 className="heading-1">Audit Logs</h1>
+              <p className="body mt-1">Track who accessed the system and what actions they performed</p>
+            </div>
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Filters */}
@@ -216,6 +223,8 @@ export default function AuditLogsPage() {
           </>
         )}
       </div>
+
+      <Footer />
     </div>
   );
 }

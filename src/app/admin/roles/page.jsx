@@ -3,6 +3,92 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
+
+// ── Confirm Delete Role Modal ─────────────────────────────
+function ConfirmDeleteRoleModal({ role, onClose, onConfirm, deleting }) {
+  if (!role) return null;
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-content max-w-sm" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="relative flex items-center justify-center border-b border-[var(--border)] px-5 py-5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--danger-light)]">
+            <svg className="h-6 w-6 text-[var(--danger)]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+          </div>
+          <button
+            onClick={onClose}
+            disabled={deleting}
+            className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--foreground-tertiary)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] disabled:opacity-50"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-5 py-4 text-center">
+          <h3 className="mb-2 text-lg font-bold text-[var(--foreground)]">
+            Delete Role
+          </h3>
+          <p className="text-sm text-[var(--foreground-secondary)]">
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-[var(--foreground)]">{role.name}</strong>?
+            <br />
+            {role.userCount > 0 && (
+              <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--warning-light)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
+                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                Assigned to {role.userCount} user{role.userCount !== 1 ? "s" : ""}
+              </span>
+            )}
+            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--danger-light)] px-2 py-0.5 text-xs font-medium text-[var(--danger)]">
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              This action cannot be undone
+            </span>
+          </p>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] px-5 py-4">
+          <button type="button" onClick={onClose} disabled={deleting} className="btn-secondary">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={deleting}
+            className="inline-flex items-center gap-2 rounded-lg bg-[var(--danger)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[var(--danger)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {deleting ? (
+              <>
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Deleting...
+              </>
+            ) : (
+              <>
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                </svg>
+                Delete
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── Permission icon by action ──
 function getActionIcon(action) {
@@ -49,6 +135,8 @@ export default function AdminRolesPage() {
   const [selectedPerms, setSelectedPerms] = useState([]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pendingDeleteRole, setPendingDeleteRole] = useState(null);
+  const [deletingRoleId, setDeletingRoleId] = useState(null);
 
   const canCreate = hasPermission("roles.create");
   const canUpdate = hasPermission("roles.update");
@@ -90,15 +178,20 @@ export default function AdminRolesPage() {
     finally { setSaving(false); }
   };
 
-  const handleDelete = async (role) => {
-    if (role.isSystem) { setMessage({ type: "error", text: "Cannot delete system roles" }); return; }
-    if (!window.confirm(`Delete role "${role.name}"? ${role.userCount > 0 ? `Assigned to ${role.userCount} user(s).` : ""}`)) return;
+  const handleDelete = async () => {
+    if (!pendingDeleteRole || deletingRoleId) return;
+    const role = pendingDeleteRole;
+    if (role.isSystem) { setMessage({ type: "error", text: "Cannot delete system roles" }); setPendingDeleteRole(null); return; }
+    setDeletingRoleId(role.id);
     try {
       const res = await fetch(`/api/admin/roles/${role.id}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to delete role");
-      setMessage({ type: "success", text: `Role "${role.name}" deleted` }); fetchData();
+      setMessage({ type: "success", text: `Role "${role.name}" deleted` });
+      setPendingDeleteRole(null);
+      fetchData();
     } catch (err) { setMessage({ type: "error", text: err.message }); }
+    finally { setDeletingRoleId(null); }
   };
 
   if (!user) return null;
@@ -127,14 +220,17 @@ export default function AdminRolesPage() {
             <h1 className="heading-1">Role Management</h1>
             <p className="body mt-1">{roles.length} role{roles.length !== 1 ? "s" : ""} configured</p>
           </div>
-          {canCreate && (
-            <button onClick={openCreate} className="btn-primary">
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Create Role
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {canCreate && (
+              <button onClick={openCreate} className="btn-primary">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Create Role
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Message */}
@@ -210,7 +306,7 @@ export default function AdminRolesPage() {
                       </button>
                     )}
                     {canDelete && !role.isSystem && (
-                      <button onClick={() => handleDelete(role)} className="rounded-lg p-1.5 text-[var(--foreground-tertiary)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]" title="Delete role">
+                      <button onClick={() => setPendingDeleteRole(role)} className="rounded-lg p-1.5 text-[var(--foreground-tertiary)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]" title="Delete role">
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                         </svg>
@@ -223,6 +319,14 @@ export default function AdminRolesPage() {
           </div>
         )}
       </div>
+
+      {/* Confirm Delete Role Modal */}
+      <ConfirmDeleteRoleModal
+        role={pendingDeleteRole}
+        onClose={() => { setPendingDeleteRole(null); setDeletingRoleId(null); }}
+        onConfirm={handleDelete}
+        deleting={!!deletingRoleId}
+      />
 
       {/* Create/Edit Modal */}
       {showModal && (
@@ -378,8 +482,8 @@ export default function AdminRolesPage() {
                                 key={perm.id}
                                 className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm cursor-pointer transition-colors ${
                                   selectedPerms.includes(perm.id)
-                                    ? "bg-white text-[var(--accent)] shadow-xs"
-                                    : "text-[var(--foreground-secondary)] hover:bg-white/50"
+                                    ? "bg-[var(--surface-hover)] text-[var(--accent)] shadow-xs"
+                                    : "text-[var(--foreground-secondary)] hover:bg-[var(--surface-hover)]"
                                 }`}
                               >
                                 <input
@@ -436,6 +540,8 @@ export default function AdminRolesPage() {
           </div>
         </div>
       )}
+
+      <Footer />
     </div>
   );
 }

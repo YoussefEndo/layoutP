@@ -1,38 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-
-// ── Reused StatusBadge ────────────────────────────────────
-function StatusBadge({ status, size = "default" }) {
-  const isDone = status === "done";
-  const sm = size === "sm";
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold leading-none ${
-        isDone
-          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
-          : "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
-      } ${sm ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-xs"}`}
-    >
-      <span className={`relative flex ${sm ? "h-1.5 w-1.5" : "h-2 w-2"}`}>
-        <span
-          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-            isDone ? "bg-emerald-400" : "bg-amber-400"
-          }`}
-        />
-        <span
-          className={`relative inline-flex h-full w-full rounded-full ${
-            isDone ? "bg-emerald-500" : "bg-amber-500"
-          }`}
-        />
-      </span>
-      {isDone ? "Done" : "Not Done"}
-    </span>
-  );
-}
+import StatusBadge from "@/components/StatusBadge";
+import ActiveBadge from "@/components/ActiveBadge";
+import ThemeToggle from "@/components/ThemeToggle";
+import Footer from "@/components/Footer";
 
 // ── Layout Card ───────────────────────────────────────────
 function LocationCard({ layout, onEdit }) {
@@ -40,10 +15,10 @@ function LocationCard({ layout, onEdit }) {
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-xl border bg-white transition-all duration-300 ${
+      className={`group relative overflow-hidden rounded-xl border bg-[var(--surface)] transition-all duration-300 ${
         isDone
-          ? "border-emerald-200/60 shadow-sm shadow-emerald-200/20 hover:border-emerald-300/60 hover:shadow-lg hover:shadow-emerald-200/30"
-          : "border-amber-200/60 shadow-sm shadow-amber-200/20 hover:border-amber-300/60 hover:shadow-lg hover:shadow-amber-200/30"
+          ? "border-[var(--success)]/40 shadow-sm hover:border-[var(--success)]/70 hover:shadow-lg"
+          : "border-[var(--warning)]/40 shadow-sm hover:border-[var(--warning)]/70 hover:shadow-lg"
       } hover:-translate-y-1`}
     >
       {/* Top accent strip */}
@@ -56,21 +31,28 @@ function LocationCard({ layout, onEdit }) {
       />
 
       {/* Glass shimmer overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-transparent to-white/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[var(--surface-hover)]/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
       {/* Content */}
       <div className="relative p-4">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h3 className="font-mono text-sm font-bold tracking-tight text-[var(--foreground)]">
-            {layout.productCode}
-          </h3>
+        {/* Product code (full width, truncates if too long) */}
+        <h3
+          className="mb-2 truncate font-mono text-sm font-bold tracking-tight text-[var(--foreground)]"
+          title={layout.productCode}
+        >
+          {layout.productCode}
+        </h3>
+
+        {/* Status badges (wrap to their own line, never clip) */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <ActiveBadge isActive={layout.isActive} size="sm" />
           <StatusBadge status={layout.printingStatus} size="sm" />
         </div>
 
         <div className="space-y-2 text-sm">
           <div className="flex items-center gap-2.5">
             <div className={`flex h-6 w-6 items-center justify-center rounded-md ${
-              isDone ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
+              isDone ? "bg-[var(--success-light)] text-[var(--success)]" : "bg-[var(--warning-light)] text-[var(--warning)]"
             }`}>
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
@@ -79,7 +61,7 @@ function LocationCard({ layout, onEdit }) {
             <span className="font-medium text-[var(--foreground)]">{layout.size}</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600">
+            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--info-light)] text-[var(--info)]">
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
@@ -89,20 +71,107 @@ function LocationCard({ layout, onEdit }) {
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-light)] pt-3 text-xs">
-          <div className="flex items-center gap-1.5 text-[var(--foreground-tertiary)]">
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-light)] pt-3 text-xs">
+          <div className="flex min-w-0 items-center gap-1.5 text-[var(--foreground-tertiary)]">
+            <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182" />
             </svg>
-            <span>{layout.lastUpdate}</span>
+            <span className="truncate" title={layout.lastUpdate}>{layout.lastUpdate}</span>
           </div>
-          <span className="flex items-center gap-1.5 text-[var(--foreground-tertiary)]">
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+          <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-[var(--foreground-tertiary)]">
+            <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
             </svg>
-            <span>{layout.updatedBy}</span>
+            <span className="max-w-[90px] truncate" title={layout.updatedBy}>{layout.updatedBy}</span>
           </span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Layout Table ──────────────────────────────────────────
+function LocationTable({ layouts }) {
+  const headers = [
+    { key: "productCode", label: "Product Code" },
+    { key: "size", label: "Size" },
+    { key: "location", label: "Location" },
+    { key: "printingStatus", label: "Printing Status" },
+    { key: "isActive", label: "Active" },
+    { key: "lastUpdate", label: "Last Update" },
+    { key: "updatedBy", label: "Updated By" },
+  ];
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-gradient-to-r from-[var(--accent-light)] via-[var(--surface)] to-[var(--accent-light)]">
+              <th className="w-1 px-0 py-0" />
+              {headers.map(({ key, label }) => (
+                <th
+                  key={key}
+                  className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-[var(--foreground-tertiary)]"
+                >
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {layouts.map((layout, i) => {
+              const isDone = layout.printingStatus === "done";
+              return (
+                <tr
+                  key={layout.id}
+                  className={`transition-all duration-150 ${
+                    i % 2 === 0 ? "bg-[var(--surface)]" : "bg-[var(--background-alt)]"
+                  } hover:bg-[var(--surface-hover)]`}
+                >
+                  {/* Status accent bar */}
+                  <td className="w-1 !px-0 !py-0">
+                    <div
+                      className={`h-full w-1 ${
+                        isDone
+                          ? "bg-gradient-to-b from-emerald-400 to-emerald-500"
+                          : "bg-gradient-to-b from-amber-400 to-amber-500"
+                      }`}
+                    />
+                  </td>
+                  <td className="px-4 py-3.5 font-mono text-sm font-bold text-[var(--foreground)]">
+                    {layout.productCode}
+                  </td>
+                  <td className="px-4 py-3.5 text-sm text-[var(--foreground-secondary)]">
+                    {layout.size}
+                  </td>
+                  <td className="px-4 py-3.5 text-sm font-semibold text-[var(--foreground)]">
+                    {layout.location}
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <StatusBadge status={layout.printingStatus} />
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <ActiveBadge isActive={layout.isActive} />
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[var(--foreground-tertiary)]">
+                    {layout.lastUpdate}
+                  </td>
+                  <td className="px-4 py-3.5 text-sm text-[var(--foreground-tertiary)]">
+                    {layout.updatedBy}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between border-t border-[var(--border-light)] bg-gradient-to-r from-[var(--background-alt)] via-[var(--surface)] to-[var(--background-alt)] px-4 py-2.5 text-xs text-[var(--foreground-tertiary)]">
+        <span className="font-medium">
+          {layouts.length} row{layouts.length !== 1 ? "s" : ""}
+        </span>
       </div>
     </div>
   );
@@ -116,13 +185,14 @@ export default function LocationsPage() {
   const [pageLoading, setPageLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState("card");
 
   async function fetchLayouts() {
     if (!user) return;
     try {
       setFetchError(null);
       setPageLoading(true);
-      const res = await fetch("/api/layouts");
+      const res = await fetch("/api/layouts?pageSize=1000");
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || `Failed to fetch layouts (${res.status})`);
@@ -214,16 +284,14 @@ export default function LocationsPage() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
       {/* ── Header ── */}
-      <header className="border-b border-[var(--border)] bg-white/80 backdrop-blur-lg">
+      <header className="border-b border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-lg">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="relative h-9 w-9 overflow-hidden rounded-lg bg-white shadow-xs">
-              <Image
+            <div className="h-[52px] w-[99px] shrink-0">
+              <img
                 src="/Motherson_transparent.png"
                 alt="Motherson"
-                fill
-                className="object-contain p-0.5"
-                sizes="36px"
+                className="h-full w-full object-contain"
               />
             </div>
             <h1 className="text-base font-bold tracking-tight text-[var(--foreground)]">
@@ -231,16 +299,18 @@ export default function LocationsPage() {
             </h1>
           </div>
 
-          {/* Back to Dashboard */}
-          <button
-            onClick={() => router.push("/dashboard")}
-            className="btn-secondary"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-            </svg>
-            Back to Dashboard
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              onClick={() => router.push("/dashboard")}
+              className="btn-secondary"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+              Back to Dashboard
+            </button>
+          </div>
         </div>
       </header>
 
@@ -249,7 +319,7 @@ export default function LocationsPage() {
         {/* Page title */}
         <div className="mb-6 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 shadow-xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--info-light)] text-[var(--info)] shadow-xs">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
@@ -261,6 +331,36 @@ export default function LocationsPage() {
                 {locationLayouts.length} layout{locationLayouts.length !== 1 ? "s" : ""} with assigned locations
               </p>
             </div>
+          </div>
+
+          {/* View toggle: cards / table */}
+          <div className="flex overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-xs">
+            <button
+              onClick={() => setViewMode("card")}
+              className={`rounded-md p-1.5 text-sm transition-all duration-150 ${
+                viewMode === "card"
+                  ? "bg-[var(--accent)] text-white shadow-xs"
+                  : "text-[var(--foreground-tertiary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+              }`}
+              title="Card view"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                </svg>
+            </button>
+            <button
+              onClick={() => setViewMode("table")}
+              className={`rounded-md p-1.5 text-sm transition-all duration-150 ${
+                viewMode === "table"
+                  ? "bg-[var(--accent)] text-white shadow-xs"
+                  : "text-[var(--foreground-tertiary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+              }`}
+              title="Table view"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.375 19.5h17.25m-17.25 0a2.25 2.25 0 01-2.25-2.25M3.375 19.5A2.25 2.25 0 011.125 17.25m0 0A2.25 2.25 0 013.375 15h17.25m0 0A2.25 2.25 0 0122.875 17.25m0 0A2.25 2.25 0 0120.625 19.5m-17.25-9.75h17.25m-17.25 0A2.25 2.25 0 011.125 7.5m0 0A2.25 2.25 0 013.375 4.5h17.25m0 0A2.25 2.25 0 0122.875 7.5m0 0A2.25 2.25 0 0120.625 4.5" />
+                </svg>
+            </button>
           </div>
         </div>
 
@@ -295,15 +395,19 @@ export default function LocationsPage() {
           )}
         </div>
 
-        {/* ── Layouts grid ── */}
+        {/* ── Layouts: table or card view ── */}
         {locationLayouts.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {locationLayouts.map((layout) => (
-              <LocationCard key={layout.id} layout={layout} />
-            ))}
-          </div>
+          viewMode === "table" ? (
+            <LocationTable layouts={locationLayouts} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {locationLayouts.map((layout) => (
+                <LocationCard key={layout.id} layout={layout} />
+              ))}
+            </div>
+          )
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-white py-20">
+          <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--surface)] py-20">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--background-alt)]">
               <svg className="h-6 w-6 text-[var(--foreground-tertiary)]" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -320,6 +424,8 @@ export default function LocationsPage() {
           </div>
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }

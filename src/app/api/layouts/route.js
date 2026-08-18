@@ -34,12 +34,13 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const pageSize = Math.min(
-      100,
+      1000,
       Math.max(1, parseInt(searchParams.get("pageSize") || "50", 10))
     );
     const search = searchParams.get("search")?.trim() || "";
     const location = searchParams.get("location")?.trim() || "";
     const status = searchParams.get("status") || "";
+    const isActiveParam = (searchParams.get("isActive") || "").trim().toLowerCase();
     const sortBy = searchParams.get("sortBy") || "updatedAt";
     const sortDir =
       searchParams.get("sortDirection") === "asc" ? "asc" : "desc";
@@ -70,12 +71,19 @@ export async function GET(request) {
       where.printingStatus = status;
     }
 
+    if (["true", "1", "active", "yes"].includes(isActiveParam)) {
+      where.isActive = true;
+    } else if (["false", "0", "inactive", "no"].includes(isActiveParam)) {
+      where.isActive = false;
+    }
+
     // ── Map sort column to Prisma orderBy ──
     const sortFieldMap = {
       productCode: { productCode: sortDir },
       size: { size: sortDir },
       location: { location: sortDir },
       printingStatus: { printingStatus: sortDir },
+      isActive: { isActive: sortDir },
       lastUpdate: { updatedAt: sortDir },
       updatedBy: {
         updatedBy: { displayName: sortDir },
@@ -87,19 +95,24 @@ export async function GET(request) {
     // ── Execute paginated query ──
     const skip = (page - 1) * pageSize;
 
-    const [layouts, total] = await prisma.$transaction([
-      prisma.layout.findMany({
-        where,
-        orderBy,
-        skip,
-        take: pageSize,
-        include: {
-          createdBy: { select: { displayName: true } },
-          updatedBy: { select: { displayName: true } },
-        },
-      }),
-      prisma.layout.count({ where }),
-    ]);
+    const [layouts, total, statsTotal, activeCount, doneCount, locatedCount] =
+      await prisma.$transaction([
+        prisma.layout.findMany({
+          where,
+          orderBy,
+          skip,
+          take: pageSize,
+          include: {
+            createdBy: { select: { displayName: true } },
+            updatedBy: { select: { displayName: true } },
+          },
+        }),
+        prisma.layout.count({ where }),
+        prisma.layout.count(),
+        prisma.layout.count({ where: { isActive: true } }),
+        prisma.layout.count({ where: { printingStatus: "done" } }),
+        prisma.layout.count({ where: { location: { not: "" } } }),
+      ]);
 
     const mapped = layouts.map((l) => ({
       id: l.id,
@@ -107,6 +120,7 @@ export async function GET(request) {
       size: l.size,
       location: l.location,
       printingStatus: l.printingStatus,
+      isActive: l.isActive,
       lastUpdate: formatDateTime(l.updatedAt || l.createdAt),
       updatedBy:
         l.updatedBy?.displayName ||
@@ -122,6 +136,16 @@ export async function GET(request) {
           pageSize,
           total,
           totalPages: Math.ceil(total / pageSize),
+        },
+        // Global dashboard stats (unaffected by filters)
+        stats: {
+          total: statsTotal,
+          active: activeCount,
+          inactive: statsTotal - activeCount,
+          printed: doneCount,
+          notPrinted: statsTotal - doneCount,
+          located: locatedCount,
+          notLocated: statsTotal - locatedCount,
         },
       },
       { status: 200 }
@@ -141,7 +165,7 @@ export async function POST(request) {
     const authError = requirePermission(user, "layouts.create");
     if (authError) return authError;
 
-    const { productCode, size, location, printingStatus } =
+    const { productCode, size, location, printingStatus, isActive } =
       await request.json();
 
     if (!productCode || !productCode.trim()) {
@@ -168,6 +192,9 @@ export async function POST(request) {
       );
     }
 
+    // isActive defaults to true if not provided
+    const active = isActive !== undefined ? Boolean(isActive) : true;
+
     const existing = await prisma.layout.findFirst({
       where: { productCode: productCode.trim() },
     });
@@ -185,6 +212,7 @@ export async function POST(request) {
         size: size.trim(),
         location: location.trim(),
         printingStatus: status,
+        isActive: active,
         createdById: user.id,
         updatedById: user.id,
       },

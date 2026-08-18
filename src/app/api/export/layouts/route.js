@@ -31,6 +31,7 @@ export async function GET(request) {
       size: l.size,
       location: l.location,
       printingStatus: l.printingStatus,
+      isActive: l.isActive ? "Active" : "Inactive",
       createdAt: l.createdAt?.toISOString() || "",
       updatedAt: l.updatedAt?.toISOString() || "",
       createdBy: l.createdBy?.displayName || "",
@@ -40,12 +41,7 @@ export async function GET(request) {
     const buffer = generateXLSX(rows, { sheetName: "Layouts" });
     const filename = `layouts-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-    // Wrap the Buffer in a Blob to ensure reliable binary transport
-    const blob = new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-
-    return new Response(blob, {
+    return new Response(buffer, {
       status: 200,
       headers: {
         "Content-Type":

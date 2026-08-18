@@ -9,19 +9,19 @@ import { auditLog, getClientIp } from "@/lib/audit";
 
 export async function POST(request) {
   try {
-    const { email, password } = await request.json();
+    const { username, password } = await request.json();
 
     // Validate input
-    if (!email || !email.trim()) {
-      return Response.json({ error: "Email is required" }, { status: 400 });
+    if (!username || !username.trim()) {
+      return Response.json({ error: "Username is required" }, { status: 400 });
     }
     if (!password || !password.trim()) {
       return Response.json({ error: "Password is required" }, { status: 400 });
     }
 
-    // Find user by email
+    // Find user by username
     const user = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
+      where: { username: username.trim() },
       select: {
         id: true,
         email: true,
@@ -58,7 +58,7 @@ export async function POST(request) {
     // User not found
     if (!user) {
       return Response.json(
-        { error: "Invalid email or password" },
+        { error: "Invalid username or password" },
         { status: 401 }
       );
     }
@@ -83,7 +83,7 @@ export async function POST(request) {
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
       return Response.json(
-        { error: "Invalid email or password" },
+        { error: "Invalid username or password" },
         { status: 401 }
       );
     }
