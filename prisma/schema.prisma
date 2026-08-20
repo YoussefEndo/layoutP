@@ -108,6 +108,7 @@ model Layout {
   location       String
   printingStatus String   @default("not_done") // "done" | "not_done"
   isActive       Boolean  @default(true) // active / non-active
+  affectByChange Boolean  @default(false) // affected by change (autocad only)
   createdById    Int?
   updatedById    Int?
   createdAt      DateTime @default(now())

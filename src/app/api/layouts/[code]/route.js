@@ -88,6 +88,7 @@ export async function PUT(request, { params }) {
       location:      "layouts.update",
       printingStatus: "layouts.update.printingStatus",
       isActive:       "layouts.update.isActive",
+      affectByChange: "layouts.update.affectByChange",
     };
 
     const requestedFields = Object.keys(fieldMap).filter((f) => body[f] !== undefined);
@@ -131,6 +132,9 @@ export async function PUT(request, { params }) {
     }
     if (body.isActive !== undefined) {
       updateData.isActive = Boolean(body.isActive);
+    }
+    if (body.affectByChange !== undefined) {
+      updateData.affectByChange = Boolean(body.affectByChange);
     }
 
     const updated = await prisma.layout.update({

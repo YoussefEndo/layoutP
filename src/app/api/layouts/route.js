@@ -121,6 +121,7 @@ export async function GET(request) {
       location: l.location,
       printingStatus: l.printingStatus,
       isActive: l.isActive,
+      affectByChange: l.affectByChange,
       lastUpdate: formatDateTime(l.updatedAt || l.createdAt),
       updatedBy:
         l.updatedBy?.displayName ||

@@ -23,6 +23,7 @@ async function main() {
     { name: 'layouts.print', resource: 'layouts', action: 'print', description: 'Toggle printing status' },
     { name: 'layouts.update.printingStatus', resource: 'layouts', action: 'update.printingStatus', description: 'Update only the printing status of a layout' },
     { name: 'layouts.update.isActive', resource: 'layouts', action: 'update.isActive', description: 'Update only the active/inactive state of a layout' },
+    { name: 'layouts.update.affectByChange', resource: 'layouts', action: 'update.affectByChange', description: 'Update only the affected-by-change flag of a layout' },
     { name: 'users.create', resource: 'users', action: 'create', description: 'Create users' },
     { name: 'users.read', resource: 'users', action: 'read', description: 'View users' },
     { name: 'users.update', resource: 'users', action: 'update', description: 'Edit users' },
@@ -112,9 +113,9 @@ async function main() {
   }
   console.log('  ✓ Technicien: layout create/read/delete + print + layouts.update.isActive + import/export + audit.read');
 
-  // Autocad: view layouts + update printing status only + export
+  // Autocad: view layouts + update printing status + affectByChange + export
   const autocadPerms = [
-    'layouts.read', 'layouts.update.printingStatus',
+    'layouts.read', 'layouts.update.printingStatus', 'layouts.update.affectByChange',
     'export.data',
   ];
   for (const permName of autocadPerms) {
@@ -126,7 +127,7 @@ async function main() {
       });
     }
   }
-  console.log('  ✓ Autocad: layouts.read + layouts.update.printingStatus + export.data');
+  console.log('  ✓ Autocad: layouts.read + layouts.update.printingStatus + layouts.update.affectByChange + export.data');
 
   // Visitor: read-only
   if (permissions['layouts.read']) {

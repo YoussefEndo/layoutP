@@ -134,7 +134,7 @@ function EditableCell({ value, field, layoutId, productCode, onSave, onCancel })
 // ---------------------------------------------------------------------------
 // Layout table component (Modern & Bold)
 // ---------------------------------------------------------------------------
-function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, onRequestDelete, canDelete, deletingId }) {
+function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, onRequestDelete, canDelete, deletingId, canToggleAffectByChange }) {
   const [editingCell, setEditingCell] = useState(null);
 
   const headers = [
@@ -143,6 +143,7 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
     { key: "location", label: "Location" },
     { key: "printingStatus", label: "Printing Status" },
     { key: "isActive", label: "Active" },
+    { key: "affectByChange", label: "Affected" },
     { key: "lastUpdate", label: "Last Update" },
     { key: "updatedBy", label: "Updated By" },
   ];
@@ -363,6 +364,32 @@ function LayoutTable({ layouts, sortColumn, sortDirection, onSort, onSaveCell, o
                       />
                     ) : (
                       <ActiveBadge isActive={layout.isActive} />
+                    )}
+                  </td>
+
+                  {/* Affect by change toggle (autocad only) */}
+                  <td className="px-4 py-3.5">
+                    {canToggleAffectByChange ? (
+                      <button
+                        onClick={() => onSaveCell(layout.id, layout.productCode, { affectByChange: !layout.affectByChange })}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 ${
+                          layout.affectByChange ? "bg-[var(--accent)]" : "bg-[var(--border)]"
+                        }`}
+                        role="switch"
+                        aria-checked={layout.affectByChange || false}
+                      >
+                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                          layout.affectByChange ? "translate-x-[18px]" : "translate-x-[3px]"
+                        }`} />
+                      </button>
+                    ) : (
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        layout.affectByChange
+                          ? "bg-[var(--accent-light)] text-[var(--accent)]"
+                          : "bg-[var(--border-light)] text-[var(--foreground-tertiary)]"
+                      }`}>
+                        {layout.affectByChange ? "Yes" : "No"}
+                      </span>
                     )}
                   </td>
 
@@ -642,7 +669,7 @@ function ConfirmDeleteModal({ layout, onClose, onConfirm, deleting }) {
 // ---------------------------------------------------------------------------
 // Layout card component (Modern & Bold)
 // ---------------------------------------------------------------------------
-function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) {
+function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId, canToggleAffectByChange, onToggleAffectByChange }) {
   const isDone = layout.printingStatus === "done";
   const isDeleting = deletingId === layout.id;
 
@@ -680,7 +707,34 @@ function LayoutCard({ layout, onEdit, onRequestDelete, canDelete, deletingId }) 
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <ActiveBadge isActive={layout.isActive} size="sm" />
           <StatusBadge status={layout.printingStatus} size="sm" />
+          {layout.affectByChange && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-light)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+              <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" />
+              </svg>
+              Affected
+            </span>
+          )}
         </div>
+
+        {/* Affect by change toggle (autocad only) */}
+        {canToggleAffectByChange && (
+          <div className="mb-3 flex items-center justify-between rounded-lg border border-[var(--border-light)] bg-[var(--background-alt)] px-3 py-2">
+            <span className="text-xs font-medium text-[var(--foreground-secondary)]">Affected by Change</span>
+            <button
+              onClick={() => onToggleAffectByChange(layout.productCode, !layout.affectByChange)}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 ${
+                layout.affectByChange ? "bg-[var(--accent)]" : "bg-[var(--border)]"
+              }`}
+              role="switch"
+              aria-checked={layout.affectByChange || false}
+            >
+              <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                layout.affectByChange ? "translate-x-[18px]" : "translate-x-[3px]"
+              }`} />
+            </button>
+          </div>
+        )}
 
         {/* Size & Location with colored icons */}
         <div className="space-y-2 text-sm">
@@ -927,7 +981,7 @@ function StatsSection({ stats }) {
 // Dashboard page
 // ---------------------------------------------------------------------------
 export default function DashboardPage() {
-  const { user, loading, logout, hasRole } = useAuth();
+  const { user, loading, logout, hasRole, hasPermission } = useAuth();
   const router = useRouter();
   const [searchCode, setSearchCode] = useState("");
   const [searchLocation, setSearchLocation] = useState("");
@@ -1178,6 +1232,7 @@ export default function DashboardPage() {
       location: raw.location,
       printingStatus: raw.printingStatus,
       isActive: raw.isActive,
+      affectByChange: raw.affectByChange,
       lastUpdate: fmtDate(raw.updatedAt || raw.createdAt),
       updatedBy:
         raw.updatedBy?.displayName ||
@@ -1543,6 +1598,8 @@ export default function DashboardPage() {
                     onRequestDelete={requestDelete}
                     canDelete={canDelete}
                     deletingId={deletingId}
+                    canToggleAffectByChange={hasPermission("layouts.update.affectByChange")}
+                    onToggleAffectByChange={(pc, val) => handleCellSave(layout.id, pc, { affectByChange: val })}
                   />
                 ))}
               </div>
@@ -1564,6 +1621,7 @@ export default function DashboardPage() {
                 onRequestDelete={requestDelete}
                 canDelete={canDelete}
                 deletingId={deletingId}
+                canToggleAffectByChange={hasPermission("layouts.update.affectByChange")}
               />
             )}
 
