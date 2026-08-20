@@ -6,7 +6,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { requirePermission } from "@/lib/rbac";
+import { requirePermission, hasPermission } from "@/lib/rbac";
 
 export async function GET(request, { params }) {
   try {
@@ -51,8 +51,13 @@ export async function GET(request, { params }) {
 export async function POST(request, { params }) {
   try {
     const user = await getCurrentUser(request);
-    const authError = requirePermission(user, "layouts.update");
-    if (authError) return authError;
+    // Accept layouts.update (admin) OR layouts.update.printingStatus (autocad)
+    if (!user) {
+      return Response.json({ error: "Not authenticated" }, { status: 401 });
+    }
+    if (!hasPermission(user, "layouts.update") && !hasPermission(user, "layouts.update.printingStatus")) {
+      return Response.json({ error: "Insufficient permissions" }, { status: 403 });
+    }
 
     const { code } = await params;
 

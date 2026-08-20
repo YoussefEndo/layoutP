@@ -11,7 +11,9 @@ export function hasPermission(user, permissionString) {
     return false;
   }
 
-  const [resource, action] = permissionString.split(".");
+  const parts = permissionString.split(".");
+  const resource = parts[0];
+  const action = parts.slice(1).join(".");
   if (!resource || !action) return false;
 
   return user.permissions.some(

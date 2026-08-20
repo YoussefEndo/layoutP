@@ -7,7 +7,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { requirePermission } from "@/lib/rbac";
+import { requirePermission, hasPermission } from "@/lib/rbac";
 import { auditLog, getClientIp } from "@/lib/audit";
 
 export async function GET(request, { params }) {
@@ -52,8 +52,9 @@ export async function GET(request, { params }) {
 export async function PUT(request, { params }) {
   try {
     const user = await getCurrentUser(request);
-    const authError = requirePermission(user, "layouts.update");
-    if (authError) return authError;
+    if (!user) {
+      return Response.json({ error: "Not authenticated" }, { status: 401 });
+    }
 
     const { code } = await params;
 
@@ -73,6 +74,40 @@ export async function PUT(request, { params }) {
     }
 
     const body = await request.json();
+
+    // ── Field-level permission checks ──────────────────────
+    // Admin with layouts.update can edit everything.
+    // Autocad has layouts.update.printingStatus → printingStatus only.
+    // Technicien has layouts.update.isActive → isActive only.
+    const canUpdateAll = hasPermission(user, "layouts.update");
+
+    // Determine which fields are being changed
+    const fieldMap = {
+      productCode: "layouts.update",
+      size:          "layouts.update",
+      location:      "layouts.update",
+      printingStatus: "layouts.update.printingStatus",
+      isActive:       "layouts.update.isActive",
+    };
+
+    const requestedFields = Object.keys(fieldMap).filter((f) => body[f] !== undefined);
+
+    if (requestedFields.length === 0) {
+      return Response.json({ error: "No fields to update" }, { status: 400 });
+    }
+
+    // Check each field's permission
+    for (const field of requestedFields) {
+      const required = fieldMap[field];
+      // layouts.update covers everything; sub-permissions are field-specific
+      if (!canUpdateAll && !hasPermission(user, required)) {
+        return Response.json(
+          { error: `You don't have permission to update '${field}'` },
+          { status: 403 }
+        );
+      }
+    }
+
     const updateData = { updatedById: user.id };
 
     if (body.productCode !== undefined) {

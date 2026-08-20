@@ -314,6 +314,11 @@
 <section class="section" id="database">
   <h2><span class="section-num">4</span> Database Setup</h2>
 
+  <div class="card info">
+    <p>🏢 <strong>Company Desktop?</strong> If you don't have permission to create databases, skip to <a href="#company-db" style="color:var(--info)">Option B: Company Desktop Setup</a> below.</p>
+  </div>
+
+  <h3>Option A: Standard Setup (Full Access)</h3>
   <p style="margin-bottom:16px">These two commands create the database, tables, and seed the initial data.</p>
 
   <div class="step">
@@ -332,6 +337,166 @@
       <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm run seed</span></pre>
       <p style="margin-top:8px">Creates the 4 roles, 19 permissions, and the default admin account. Safe to re-run — it preserves existing users.</p>
     </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <!-- OPTION B: COMPANY DESKTOP                         -->
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h3 id="company-db">Option B: Company Desktop Setup (Restricted Permissions)</h3>
+
+  <div class="card warn">
+    <p><strong>⚠️ Don't have permission to create databases?</strong> This is common on company desktops. You have <strong>2 options</strong> — pick the one your IT team prefers.</p>
+  </div>
+
+  <!-- ── OPTION B1: Ask IT ── -->
+  <div class="card highlight">
+    <h4>🏢 Option B1 — Ask IT to Create the Database for You (Recommended)</h4>
+    <p style="margin-bottom:12px">Send this request to your IT / DBA team. They can create the database in 2 minutes.</p>
+
+    <p style="margin-bottom:8px"><strong>What to send to IT:</strong></p>
+    <div class="card" style="background:var(--surface-hover);box-shadow:none">
+      <p style="font-size:.88rem">"Hi, I need a <strong>SQL Server database</strong> created for a project called <strong>LayoutFlow</strong>. Please create a database named <code>LayoutFlow</code> on the <code>SQLEXPRESS</code> instance, and give my Windows account (<code>DOMAIN\username</code>) <strong>db_owner</strong> permissions on it. I'll handle creating the tables myself."</p>
+    </div>
+
+    <p style="margin:12px 0 8px"><strong>The SQL script IT needs to run:</strong></p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment">-- Ask IT to run this on the SQL Server</span>
+<span class="cmd">CREATE DATABASE</span> LayoutFlow;
+<span class="cmd">GO</span>
+
+<span class="comment">-- Grant your Windows account full access to the database</span>
+<span class="cmd">USE</span> LayoutFlow;
+<span class="cmd">GO</span>
+<span class="cmd">CREATE USER</span> [<span class="string">YOUR_DOMAIN\YOUR_USERNAME</span>] <span class="cmd">FOR LOGIN</span> [<span class="string">YOUR_DOMAIN\YOUR_USERNAME</span>];
+<span class="cmd">ALTER ROLE</span> db_owner <span class="cmd">ADD MEMBER</span> [<span class="string">YOUR_DOMAIN\YOUR_USERNAME</span>];
+<span class="cmd">GO</span></pre>
+
+    <p style="margin-top:12px"><strong>After IT creates the database, you continue with:</strong></p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment"># Step 1: Create tables (database already exists, just creates tables)</span>
+<span class="cmd">npx prisma db push</span>
+
+<span class="comment"># Step 2: Seed initial data</span>
+<span class="cmd">npm run seed</span>
+
+<span class="comment"># Step 3: Start the app</span>
+<span class="cmd">npm run dev</span></pre>
+  </div>
+
+  <!-- ── OPTION B2: Use Existing DB ── -->
+  <div class="card highlight">
+    <h4>🗄️ Option B2 — Use an Existing Database You Already Have Access To</h4>
+    <p style="margin-bottom:12px">If you already have access to a SQL Server database (e.g., a shared dev database), point LayoutFlow to it.</p>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h4>Change the database name in your <code>.env</code></h4>
+        <p>Replace <code>LayoutFlow</code> with your existing database name:</p>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment"># Example: using an existing database called "MyTeamDB"</span>
+<span class="string">DATABASE_URL</span>=<span class="cmd">"sqlserver://localhost;database=MyTeamDB;integratedSecurity=true;trustServerCertificate=true;encrypt=true;instanceName=SQLEXPRESS;"</span></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h4>Push tables into that database</h4>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npx prisma db push</span></pre>
+        <p style="margin-top:8px">This creates the LayoutFlow tables inside your existing database. It does NOT delete or modify any of your existing tables — it only adds new ones.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h4>Seed and run</h4>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npm run seed</span>
+<span class="cmd">npm run dev</span></pre>
+      </div>
+    </div>
+
+    <div class="card warn" style="margin-top:12px">
+      <p><strong>⚠️ Important:</strong> Make sure the database you choose doesn't already have tables named <code>User</code>, <code>Role</code>, <code>Layout</code>, etc. If it does, <code>prisma db push</code> may conflict. Ask IT for a clean database or use a different name.</p>
+    </div>
+  </div>
+
+  <!-- ── OPTION B3: Portable SQLite ── -->
+  <div class="card highlight">
+    <h4>💾 Option B3 — Use SQLite Instead (No Server Needed)</h4>
+    <p style="margin-bottom:12px">If you can't access SQL Server at all, you can switch to SQLite — a file-based database that needs no permissions or server. <strong>This is the fastest workaround.</strong></p>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h4>Update <code>prisma/schema.prisma</code></h4>
+        <p>Change the datasource provider from <code>sqlserver</code> to <code>sqlite</code>:</p>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment">// Change this:</span>
+<span class="cmd">datasource</span> db {
+  <span class="string">provider</span> = <span class="cmd">"sqlserver"</span>
+  <span class="string">url</span>      = <span class="cmd">env</span>(<span class="flag">"DATABASE_URL"</span>)
+}
+
+<span class="comment">// To this:</span>
+<span class="cmd">datasource</span> db {
+  <span class="string">provider</span> = <span class="cmd">"sqlite"</span>
+  <span class="string">url</span>      = <span class="cmd">env</span>(<span class="flag">"DATABASE_URL"</span>)
+}</pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h4>Update your <code>.env</code> file</h4>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="comment"># SQLite uses a file path instead of a connection string</span>
+<span class="string">DATABASE_URL</span>=<span class="cmd">"file:./dev.db"</span>
+
+<span class="comment"># JWT secret stays the same</span>
+<span class="string">JWT_SECRET</span>=<span class="cmd">"my-super-secret-key-change-this-to-at-least-32-characters!!"</span></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h4>Reset Prisma and push to SQLite</h4>
+        <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span class="cmd">npx prisma generate</span>       <span class="comment"># Regenerate client for SQLite</span>
+<span class="cmd">npx prisma db push</span>         <span class="comment"># Create SQLite database file</span>
+<span class="cmd">npm run seed</span>               <span class="comment"># Seed roles, permissions, admin</span>
+<span class="cmd">npm run dev</span>                <span class="comment"># Start the app</span></pre>
+      </div>
+    </div>
+
+    <div class="card info" style="margin-top:12px">
+      <p>💡 <strong>Note:</strong> SQLite works great for development and small teams. The database will be stored as a single file <code>prisma/dev.db</code> in your project folder. No server or permissions needed.</p>
+    </div>
+  </div>
+
+  <!-- ── Summary ── -->
+  <h3>Summary — Which Option Should You Pick?</h3>
+  <div class="card">
+    <table>
+      <tr><th>Option</th><th>Best For</th><th>What You Need</th></tr>
+      <tr>
+        <td><strong>A: Standard</strong></td>
+        <td>You can install &amp; create databases</td>
+        <td>SQL Server Express installed locally</td>
+      </tr>
+      <tr>
+        <td><strong>B1: Ask IT</strong></td>
+        <td>Company desktop, IT is responsive</td>
+        <td>IT creates DB, you push tables</td>
+      </tr>
+      <tr>
+        <td><strong>B2: Existing DB</strong></td>
+        <td>You already have a shared database</td>
+        <td>Access to any SQL Server database</td>
+      </tr>
+      <tr>
+        <td><strong>B3: SQLite</strong></td>
+        <td>No SQL Server access at all</td>
+        <td>Nothing extra — file-based, zero config</td>
+      </tr>
+    </table>
   </div>
 
   <h3>Roles created by the seed:</h3>
@@ -421,6 +586,16 @@
 <!-- ════════ 7. TROUBLESHOOTING ════════ -->
 <section class="section" id="troubleshoot">
   <h2><span class="section-num">7</span> Troubleshooting</h2>
+
+  <div class="card danger">
+    <h4>❌ "Permission denied" or "CREATE DATABASE permission denied"</h4>
+    <p>You don't have database creation rights on the company SQL Server. <strong>Go back to Section 4 → Option B</strong> for 3 workaround options:</p>
+    <ul style="padding-left:20px;margin-top:8px;font-size:.9rem">
+      <li><strong>B1 — Ask IT</strong> to create the database (send them the SQL script)</li>
+      <li><strong>B2 — Use an existing database</strong> you already have access to</li>
+      <li><strong>B3 — Switch to SQLite</strong> (no server needed, just a local file)</li>
+    </ul>
+  </div>
 
   <div class="card danger">
     <h4>❌ "JWT_SECRET environment variable must be set..."</h4>

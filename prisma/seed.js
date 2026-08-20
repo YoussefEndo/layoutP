@@ -21,6 +21,8 @@ async function main() {
     { name: 'layouts.update', resource: 'layouts', action: 'update', description: 'Edit layouts' },
     { name: 'layouts.delete', resource: 'layouts', action: 'delete', description: 'Delete layouts' },
     { name: 'layouts.print', resource: 'layouts', action: 'print', description: 'Toggle printing status' },
+    { name: 'layouts.update.printingStatus', resource: 'layouts', action: 'update.printingStatus', description: 'Update only the printing status of a layout' },
+    { name: 'layouts.update.isActive', resource: 'layouts', action: 'update.isActive', description: 'Update only the active/inactive state of a layout' },
     { name: 'users.create', resource: 'users', action: 'create', description: 'Create users' },
     { name: 'users.read', resource: 'users', action: 'read', description: 'View users' },
     { name: 'users.update', resource: 'users', action: 'update', description: 'Edit users' },
@@ -43,6 +45,10 @@ async function main() {
     permissions[pd.name] = await prisma.permission.upsert({ where: { name: pd.name }, update: {}, create: pd });
   }
   console.log(`  ✓ ${Object.keys(permissions).length} permissions created`);
+  // Note: layouts.update.printingStatus and layouts.update.isActive are
+  // field-level sub-permissions of layouts.update — admin keeps layouts.update
+  // which grants full edit access, while autocad/technicien get only the
+  // specific sub-permission they need.
 
   // ── Roles ──────────────────────────────────────────────────
   console.log('\n  Creating roles...');
@@ -89,9 +95,9 @@ async function main() {
   }
   console.log('  ✓ Admin: all 19 permissions');
 
-  // Technicien: full layout CRUD + print + import/export + audit read
+  // Technicien: layout create/read/delete + print + update isActive only + import/export + audit read
   const technicienPerms = [
-    'layouts.create', 'layouts.read', 'layouts.update', 'layouts.delete', 'layouts.print',
+    'layouts.create', 'layouts.read', 'layouts.update.isActive', 'layouts.delete', 'layouts.print',
     'import.excel', 'export.data',
     'audit.read',
   ];
@@ -104,11 +110,11 @@ async function main() {
       });
     }
   }
-  console.log('  ✓ Technicien: layout CRUD + print + import/export + audit.read');
+  console.log('  ✓ Technicien: layout create/read/delete + print + layouts.update.isActive + import/export + audit.read');
 
-  // Autocad: view layouts + update details + export
+  // Autocad: view layouts + update printing status only + export
   const autocadPerms = [
-    'layouts.read', 'layouts.update',
+    'layouts.read', 'layouts.update.printingStatus',
     'export.data',
   ];
   for (const permName of autocadPerms) {
@@ -120,7 +126,7 @@ async function main() {
       });
     }
   }
-  console.log('  ✓ Autocad: layouts.read + layouts.update + export.data');
+  console.log('  ✓ Autocad: layouts.read + layouts.update.printingStatus + export.data');
 
   // Visitor: read-only
   if (permissions['layouts.read']) {
@@ -170,9 +176,9 @@ async function main() {
   console.log('  ✅  Database seeded successfully!');
   console.log('');
   console.log('  Roles:');
-  console.log('    admin      → all permissions');
-  console.log('    technicien → layout CRUD + print + import/export + audit');
-  console.log('    autocad    → view + update layouts + export');
+  console.log('    admin      → all permissions (including full layouts.update)');
+  console.log('    technicien → layout create/read/delete + print + layouts.update.isActive + import/export + audit');
+  console.log('    autocad    → view + layouts.update.printingStatus + export');
   console.log('    visitor    → read-only');
   console.log('──────────────────────────────────────\n');
 }
