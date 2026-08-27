@@ -105,7 +105,7 @@ model Layout {
   id             Int      @id @default(autoincrement())
   productCode    String   @unique
   size           String
-  location       String
+  location       String   @default("")
   printingStatus String   @default("not_done") // "done" | "not_done"
   isActive       Boolean  @default(true) // active / non-active
   affectByChange Boolean  @default(false) // affected by change (autocad only)

@@ -1,0 +1,42 @@
+# ── Dependencies ────────────────────────────────────────
+node_modules
+.next
+.npm
+
+# ── Environment & Secrets ──────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Git ────────────────────────────────────────────────
+.git
+.gitignore
+
+# ── IDE & OS ───────────────────────────────────────────
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Dev / Build artifacts ──────────────────────────────
+*.log
+npm-debug.log*
+coverage
+.nyc_output
+
+# ── Docker ─────────────────────────────────────────────
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# ── Documentation ──────────────────────────────────────
+README.md
+SETUP.md
+SETUP-GUIDE.html
+setup.bat
+LICENSE
+
+# ── Scripts ────────────────────────────────────────────
+scripts/

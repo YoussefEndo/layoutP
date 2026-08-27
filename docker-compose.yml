@@ -1,0 +1,63 @@
+# ── LayoutFlow — Docker Compose ──────────────────────────
+# Usage:
+#   docker compose up -d --build          (start everything)
+#   docker compose logs -f app            (watch app logs)
+#   docker compose exec app node prisma/seed.js  (re-seed)
+#   docker compose down -v                (stop & delete data)
+
+services:
+  # ── SQL Server ──────────────────────────────────────────
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: layoutflow-db
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-LayoutFlow@2024}"
+      MSSQL_PID: "Express"
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      # Check if SQL Server is listening on port 1433
+      test: bash -c "cat < /dev/null > /dev/tcp/localhost/1433"
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  # ── DB Init (runs once: prisma db push + seed) ──────────
+  db-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.db-init
+    container_name: layoutflow-db-init
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "sqlserver://db:1433;database=LayoutFlow;user=sa;password=${MSSQL_SA_PASSWORD:-LayoutFlow@2024};trustServerCertificate=true;encrypt=true"
+
+  # ── Next.js App ─────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: layoutflow-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: "sqlserver://db:1433;database=LayoutFlow;user=sa;password=${MSSQL_SA_PASSWORD:-LayoutFlow@2024};trustServerCertificate=true;encrypt=true"
+      JWT_SECRET: "${JWT_SECRET:-docker-jwt-secret-change-me-in-production-at-least-32-chars}"
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+volumes:
+  sqlserver-data:
+    driver: local

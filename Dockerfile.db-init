@@ -1,0 +1,20 @@
+# ── DB Init: runs prisma db push + seed ─────────────────
+FROM node:20-alpine
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY prisma ./prisma/
+COPY prisma.config.ts ./
+
+# Install all deps (including devDependencies for prisma CLI)
+RUN npm ci
+
+# Generate Prisma Client
+RUN npx prisma generate
+
+# Copy seed script
+COPY prisma/seed.js ./prisma/seed.js
+
+# Push schema to database, then seed
+CMD npx prisma db push --schema=prisma/schema.prisma --skip-generate && \
+    node prisma/seed.js
