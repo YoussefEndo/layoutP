@@ -111,7 +111,7 @@ export async function GET(request: Request): Promise<Response> {
         prisma.layout.count(),
         prisma.layout.count({ where: { isActive: true } }),
         prisma.layout.count({ where: { printingStatus: 'done' } }),
-        prisma.layout.count({ where: { location: { not: '' } } }),
+        prisma.layout.count({ where: { location: { notIn: ['', 'not_located'] } } }),
       ]);
 
     const mapped = layouts.map((l) => ({

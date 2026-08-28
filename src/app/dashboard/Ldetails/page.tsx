@@ -167,7 +167,7 @@ function LayoutDetailsInner() {
               <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-[var(--foreground-tertiary)]">
                 Location
               </label>
-              <p className="text-base font-medium text-[var(--foreground)]">{layout.location || <span className="text-[var(--foreground-tertiary)] italic">—</span>}</p>
+              <p className="text-base font-medium text-[var(--foreground)]">{(layout.location && layout.location !== 'not_located') ? layout.location : <span className="text-[var(--foreground-tertiary)] italic">—</span>}</p>
             </div>
 
             <div className="rounded-xl bg-[var(--background-alt)] p-4">

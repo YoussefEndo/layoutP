@@ -68,7 +68,7 @@ function LocationCard({ layout, onEdit }) {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
               </svg>
             </div>
-            <span className="font-semibold text-[var(--foreground)]">{layout.location || <span className="text-[var(--foreground-tertiary)] italic">—</span>}</span>
+            <span className="font-semibold text-[var(--foreground)]">{(layout.location && layout.location !== 'not_located') ? layout.location : <span className="text-[var(--foreground-tertiary)] italic">—</span>}</span>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ function LocationTable({ layouts }) {
                     {layout.size}
                   </td>
                   <td className="px-4 py-3.5 text-sm font-semibold text-[var(--foreground)]">
-                    {layout.location || <span className="text-[var(--foreground-tertiary)] italic">—</span>}
+                    {(layout.location && layout.location !== 'not_located') ? layout.location : <span className="text-[var(--foreground-tertiary)] italic">—</span>}
                   </td>
                   <td className="px-4 py-3.5">
                     <StatusBadge status={layout.printingStatus} />
